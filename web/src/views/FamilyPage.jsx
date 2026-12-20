@@ -24,7 +24,9 @@ export default function FamilyPage({ id }) {
     const stopSpeech = () => {
       if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
     }
+    let gone = false
     const load = () =>
+      !gone &&
       getBaby(id)
         .then((x) => {
           if (!alive) return
@@ -33,14 +35,16 @@ export default function FamilyPage({ id }) {
         })
         .catch((e) => {
           if (!alive) return
-          setErr(true)
-          if (e?.status === 404 && iv) {
-            clearInterval(iv)
+          // An unknown baby will not appear by retrying: say so and stop asking.
+          if (e?.status === 404) {
+            gone = true
+            setErr('missing')
+            if (iv) clearInterval(iv)
             iv = null
-          }
+          } else setErr(true)
         })
     load()
-    iv = setInterval(load, 3000)
+    if (!gone) iv = setInterval(load, 3000)
     return () => {
       alive = false
       if (iv) clearInterval(iv)
@@ -72,7 +76,7 @@ export default function FamilyPage({ id }) {
     return (
       <section className="family lvl0">
         <div className="sky jamun fam-sky">
-          <h1 className="fam-status">{t.loadFail}</h1>
+          <h1 className="fam-status">{err === 'missing' ? t.notFound : t.loadFail}</h1>
         </div>
         <a className="sos" href="tel:108">{t.call108}</a>
         {stepsBlock}
