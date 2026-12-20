@@ -8,6 +8,8 @@ import os
 from datetime import timedelta
 from decimal import Decimal
 
+from botocore.exceptions import ClientError
+
 from common import all_babies, between, from_ts, get_night, now, query_all, table, to_ts
 from ladder import COACH_VALID, DEMO, REAL, Alert, Reading, decide
 from messages import ensure_audio, send_sms
@@ -16,6 +18,7 @@ log = logging.getLogger()
 log.setLevel(logging.INFO)
 
 TOO_OLD = timedelta(minutes=60)  # readings queued offline for longer are history, not alarms
+TTL_SECONDS = 30 * 86400
 
 
 def handler(event, context):
@@ -31,7 +34,11 @@ def handler(event, context):
 
 
 def on_reading(image):
-    baby_id, ts = image["babyId"]["S"], image["ts"]["S"]
+    baby_id = image.get("babyId", {}).get("S")
+    ts = image.get("ts", {}).get("S")
+    if not baby_id or not ts:
+        log.warning("Skipping reading missing babyId or ts: %s", image)
+        return
     if image.get("contact", {}).get("BOOL") is False:
         return
     at = from_ts(ts)
@@ -61,22 +68,33 @@ def sweep():
 def evaluate(baby, at):
     rules = DEMO if os.environ.get("DEMO_MODE") == "true" else REAL
     baby_id = baby["babyId"]
-    readings = [
-        Reading(from_ts(r["ts"]), float(r["tempC"]))
-        for r in query_all(
-            "readings",
-            KeyConditionExpression=between(baby_id, at - rules.window, at),
-            ConsistentRead=True,
-        )
-        if r.get("contact") is not False
-    ]
+    district = baby.get("district")
+    if not district:
+        log.warning("Baby %s missing district; skipping evaluation", baby_id)
+        return
+    readings = []
+    for r in query_all(
+        "readings",
+        KeyConditionExpression=between(baby_id, at - rules.window, at),
+        ConsistentRead=True,
+    ):
+        if r.get("contact") is False:
+            continue
+        if "tempC" not in r or "ts" not in r:
+            log.warning("Skipping reading for %s missing tempC or ts: %s", baby_id, r)
+            continue
+        readings.append(Reading(from_ts(r["ts"]), float(r["tempC"])))
+    current = now()
     alerts = [
         Alert(from_ts(a["ts"]), a["level"], float(a["tempC"]))
         for a in query_all(
-            "alerts", KeyConditionExpression=between(baby_id, at - COACH_VALID, at), ConsistentRead=True
+            "alerts",
+            KeyConditionExpression=between(baby_id, at - COACH_VALID, max(at, current)),
+            ConsistentRead=True,
         )
+        if "tempC" in a and "ts" in a
     ]
-    night = get_night(baby["district"], at)
+    night = get_night(district, at)
     cold = bool(night and night["coldNight"])
 
     decision = decide(readings, alerts, cold, at, rules)
@@ -84,17 +102,23 @@ def evaluate(baby, at):
         return
 
     log.info("%s -> %s: %s", baby_id, decision.level, decision.reason)
-    # Text first, then record. If this crashes in between, the retry sends a
-    # second SMS, which is better than an alert that nobody receives.
+    try:
+        table("alerts").put_item(
+            Item={
+                "babyId": baby_id,
+                "ts": to_ts(at),
+                "level": decision.level,
+                "reason": decision.reason,
+                "tempC": Decimal(str(decision.temp)),
+                "coldNight": cold,
+                "status": "open",
+                "ttl": int(current.timestamp()) + TTL_SECONDS,
+            },
+            ConditionExpression="attribute_not_exists(babyId) AND attribute_not_exists(ts)",
+        )
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            log.info("%s alert at %s already recorded; skipping duplicate send", baby_id, to_ts(at))
+            return
+        raise
     send_sms(baby, decision.level, decision.temp)
-    table("alerts").put_item(
-        Item={
-            "babyId": baby_id,
-            "ts": to_ts(at),
-            "level": decision.level,
-            "reason": decision.reason,
-            "tempC": Decimal(str(decision.temp)),
-            "coldNight": cold,
-            "status": "open",
-        }
-    )
