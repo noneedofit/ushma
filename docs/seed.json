@@ -1,0 +1,17 @@
+[
+  {"babyId": "B01", "name": "Aarohi", "dayOfLife": 5, "weightKg": 2.1, "district": "Bahraich", "lat": 27.57, "lon": 81.60, "familyPhone": "+910000000101", "ashaName": "Sunita Devi", "ashaPhone": "+910000000901"},
+  {"babyId": "B02", "name": "Kabir", "dayOfLife": 12, "weightKg": 2.7, "district": "Bahraich", "lat": 27.57, "lon": 81.60, "familyPhone": "+910000000102", "ashaName": "Sunita Devi", "ashaPhone": "+910000000901"},
+  {"babyId": "B03", "name": "Ishani", "dayOfLife": 4, "weightKg": 1.9, "district": "Sitapur", "lat": 27.57, "lon": 80.68, "familyPhone": "+910000000103", "ashaName": "Rekha Verma", "ashaPhone": "+910000000902"},
+  {"babyId": "B04", "name": "Vihaan", "dayOfLife": 19, "weightKg": 2.9, "district": "Gorakhpur", "lat": 26.76, "lon": 83.37, "familyPhone": "+910000000104", "ashaName": "Meena Yadav", "ashaPhone": "+910000000903"},
+  {"babyId": "B05", "name": "Anvi", "dayOfLife": 8, "weightKg": 2.4, "district": "Gorakhpur", "lat": 26.76, "lon": 83.37, "familyPhone": "+910000000105", "ashaName": "Meena Yadav", "ashaPhone": "+910000000903"},
+  {"babyId": "B06", "name": "Reyansh", "dayOfLife": 2, "weightKg": 2.2, "district": "Muzaffarpur", "lat": 26.12, "lon": 85.39, "familyPhone": "+910000000106", "ashaName": "Kiran Kumari", "ashaPhone": "+910000000904"},
+  {"babyId": "B07", "name": "Saanvi", "dayOfLife": 24, "weightKg": 3.0, "district": "Gaya", "lat": 24.80, "lon": 85.00, "familyPhone": "+910000000107", "ashaName": "Pushpa Kumari", "ashaPhone": "+910000000905"},
+  {"babyId": "B08", "name": "Arnav", "dayOfLife": 10, "weightKg": 2.6, "district": "Purnia", "lat": 25.78, "lon": 87.48, "familyPhone": "+910000000108", "ashaName": "Lalita Devi", "ashaPhone": "+910000000906"},
+  {"babyId": "B09", "name": "Myra", "dayOfLife": 6, "weightKg": 2.0, "district": "Hisar", "lat": 29.15, "lon": 75.72, "familyPhone": "+910000000109", "ashaName": "Savita Rani", "ashaPhone": "+910000000907"},
+  {"babyId": "B10", "name": "Dhruv", "dayOfLife": 16, "weightKg": 2.8, "district": "Hisar", "lat": 29.15, "lon": 75.72, "familyPhone": "+910000000110", "ashaName": "Savita Rani", "ashaPhone": "+910000000907"},
+  {"babyId": "B11", "name": "Tara", "dayOfLife": 9, "weightKg": 2.3, "district": "Churu", "lat": 28.30, "lon": 74.97, "familyPhone": "+910000000111", "ashaName": "Geeta Kanwar", "ashaPhone": "+910000000908"},
+  {"babyId": "B12", "name": "Yuvan", "dayOfLife": 27, "weightKg": 3.1, "district": "Bathinda", "lat": 30.21, "lon": 74.95, "familyPhone": "+910000000112", "ashaName": "Harpreet Kaur", "ashaPhone": "+910000000909"},
+  {"babyId": "B13", "name": "Navya", "dayOfLife": 13, "weightKg": 2.5, "district": "Gwalior", "lat": 26.22, "lon": 78.18, "familyPhone": "+910000000113", "ashaName": "Asha Kushwah", "ashaPhone": "+910000000910"},
+  {"babyId": "B14", "name": "Atharv", "dayOfLife": 3, "weightKg": 1.8, "district": "Kullu", "lat": 31.96, "lon": 77.11, "familyPhone": "+910000000114", "ashaName": "Nirmala Thakur", "ashaPhone": "+910000000911"},
+  {"babyId": "B15", "name": "Pihu", "dayOfLife": 21, "weightKg": 2.6, "district": "Dehradun", "lat": 30.32, "lon": 78.03, "familyPhone": "+910000000115", "ashaName": "Kamla Rawat", "ashaPhone": "+910000000912"}
+]

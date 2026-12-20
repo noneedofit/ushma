@@ -1,0 +1,8 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "ushma-backend"
+region = "ap-south-1"
+resolve_s3 = true
+s3_prefix = "ushma-backend"
+capabilities = "CAPABILITY_IAM"
