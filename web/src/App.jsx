@@ -5,6 +5,7 @@ import AshaList from './views/AshaList'
 import BabyDetail from './views/BabyDetail'
 import FamilyPage from './views/FamilyPage'
 import Night from './views/Night'
+import { readItem, writeItem } from './views/level'
 
 const LANGS = [['en', 'EN'], ['hi', 'हिंदी'], ['hl', 'Hinglish']]
 
@@ -25,7 +26,7 @@ function useRoute() {
 export default function App() {
   const { view, id } = useRoute()
   const [lang, setLang] = useState(() => {
-    const l = new URLSearchParams(location.search).get('lang') || localStorage.ushmaLang
+    const l = new URLSearchParams(location.search).get('lang') || readItem('ushmaLang')
     return STR[l] ? l : 'en'
   })
   const [cooling, setCooling] = useState(false)
@@ -34,7 +35,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'hi' ? 'hi' : lang === 'hl' ? 'hi-Latn' : 'en'
-    localStorage.ushmaLang = lang
+    writeItem('ushmaLang', lang)
   }, [lang])
 
   const family = view === 'family'
@@ -77,7 +78,7 @@ export default function App() {
         </header>
 
         <main>
-          {view === 'b' && id ? <BabyDetail id={id} /> : family ? <FamilyPage id={id || 'B01'} /> : <AshaList key={cooling ? 'demo' : 'home'} />}
+          {view === 'b' && id ? <BabyDetail key={id} id={id} /> : family ? <FamilyPage key={id || 'B01'} id={id || 'B01'} /> : <AshaList key={cooling ? 'demo' : 'home'} />}
         </main>
 
         {view === 'list' && <footer className="foot">
