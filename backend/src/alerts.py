@@ -61,20 +61,22 @@ def sweep():
 def evaluate(baby, at):
     rules = DEMO if os.environ.get("DEMO_MODE") == "true" else REAL
     baby_id = baby["babyId"]
-    readings = [
-        Reading(from_ts(r["ts"]), float(r["tempC"]))
-        for r in query_all(
-            "readings",
-            KeyConditionExpression=between(baby_id, at - rules.window, at),
-            ConsistentRead=True,
-        )
-        if r.get("contact") is not False
-    ]
     alerts = [
         Alert(from_ts(a["ts"]), a["level"], float(a["tempC"]))
         for a in query_all(
             "alerts", KeyConditionExpression=between(baby_id, at - COACH_VALID, at), ConsistentRead=True
         )
+    ]
+    # Go back to the latest coach, so the ladder can see whether the baby warmed up since.
+    coached = max((a.at for a in alerts if a.level == "coach"), default=at)
+    readings = [
+        Reading(from_ts(r["ts"]), float(r["tempC"]))
+        for r in query_all(
+            "readings",
+            KeyConditionExpression=between(baby_id, min(at - rules.window, coached), at),
+            ConsistentRead=True,
+        )
+        if r.get("contact") is not False
     ]
     night = get_night(baby["district"], at)
     cold = bool(night and night["coldNight"])

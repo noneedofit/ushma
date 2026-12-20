@@ -1,6 +1,6 @@
 # Alert study results
 
-**Simulated results, not clinical evidence.** Made by `alert_study.py` with the REAL rules in `src/ladder.py`, unchanged, and seed 20261220. The assumptions, with their sources and guesses, are listed at the top of that script and summarised in `README.md`.
+**Simulated results, not clinical evidence.** Made by `alert_study.py` with the REAL rules in `src/ladder.py` after the "No reading since coaching" fix of 20 December 2026, and seed 20261220. The assumptions, with their sources and guesses, are listed at the top of that script and summarised in `README.md`.
 
 ## False alarms on healthy babies
 
@@ -125,10 +125,10 @@ Not live, and the rules are not edited: each reading is replaced by the middle o
 | Night | Noise (SD) | Readings | coach | asha | referral | Missed below 36°C | Missed below 35°C |
 |---|---|---|---|---|---|---|---|
 | Normal | 0.05°C | As live | 225 | 60 | 24 | 0.0%, median -5 min | 4.4%, median 7 min |
-| Normal | 0.05°C | Middle of 3 | 192 | 45 | 24 | 0.0%, median -4 min | 4.8%, median 12 min |
+| Normal | 0.05°C | Middle of 3 | 190 | 45 | 24 | 0.0%, median -4 min | 4.8%, median 12 min |
 | Normal | 0.10°C | As live | 450 | 134 | 23 | 0.0%, median -10 min | 4.1%, median 8 min |
-| Normal | 0.10°C | Middle of 3 | 298 | 66 | 23 | 0.0%, median -6 min | 4.4%, median 12 min |
+| Normal | 0.10°C | Middle of 3 | 293 | 65 | 23 | 0.0%, median -6 min | 4.4%, median 12 min |
 | Cold | 0.05°C | As live | 322 | 132 | 24 | 0.0%, median -12 min | 4.8%, median 7 min |
-| Cold | 0.05°C | Middle of 3 | 275 | 111 | 23 | 0.0%, median -9 min | 5.2%, median 12 min |
+| Cold | 0.05°C | Middle of 3 | 273 | 111 | 23 | 0.0%, median -9 min | 5.2%, median 12 min |
 | Cold | 0.10°C | As live | 594 | 205 | 23 | 0.0%, median -14 min | 3.8%, median 7 min |
-| Cold | 0.10°C | Middle of 3 | 368 | 128 | 23 | 0.0%, median -9 min | 4.1%, median 11 min |
+| Cold | 0.10°C | Middle of 3 | 363 | 127 | 23 | 0.0%, median -9 min | 4.1%, median 11 min |

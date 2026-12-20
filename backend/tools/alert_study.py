@@ -17,6 +17,7 @@ import math
 import os
 import random
 import sys
+from bisect import bisect_left
 from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
@@ -28,6 +29,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ladder import ASHA_BELOW, COACH_VALID, LEVELS, REAL, REFERRAL_BELOW, Alert, Reading, decide  # noqa: E402
 
 SEED = 20261220
+# STUDY_OLD_RULES=1 replays the rules as they were before the "No reading since
+# coaching" fix of 20 December 2026. An environment variable reaches the worker processes.
+OLD_RULES = os.environ.get("STUDY_OLD_RULES") == "1"
+VERSION = ("before" if OLD_RULES else "after") + " the \"No reading since coaching\" fix of 20 December 2026"
 T0 = datetime(2026, 12, 20, 13, 30, tzinfo=timezone.utc)  # 19:00 IST
 NIGHT = 12 * 60  # minutes
 SWEEP = 5
@@ -165,16 +170,16 @@ def replay(rng, readings, cold, minutes, smooth=False):
     start = rng.uniform(0, SWEEP)
     sweeps = [start + i * SWEEP for i in range(int((minutes - start) // SWEEP) + 1)]
     calls = sorted([(t, 0, temp) for t, temp in readings] + [(t, 1, None) for t in sweeps])
-    seen, history, raised, first = [], [], [], 0
+    seen, history, raised = [], [], []
     for t, _, temp in calls:
         at = moment(t)
         if temp is not None:
             seen.append(Reading(at, temp))
         # The same look-back as the two queries in alerts.py evaluate().
-        while first < len(seen) and seen[first].at < at - REAL.window:
-            first += 1
         recent = [a for a in history if a.at >= at - COACH_VALID]
-        window = seen[first:]
+        coached = max((a.at for a in recent if a.level == "coach"), default=at)
+        since = at - REAL.window if OLD_RULES else min(at - REAL.window, coached)
+        window = seen[bisect_left(seen, since, key=lambda r: r.at):]
         if smooth:
             window = [
                 Reading(r.at, median(x.temp for x in window[max(0, i - 2): i + 1]))
@@ -362,7 +367,7 @@ def main():
     head = (
         "# Alert study results\n\n"
         "**Simulated results, not clinical evidence.** Made by `alert_study.py` with the REAL rules "
-        f"in `src/ladder.py`, unchanged, and seed {SEED}. The assumptions, with their sources and "
+        f"in `src/ladder.py` {VERSION}, and seed {SEED}. The assumptions, with their sources and "
         "guesses, are listed at the top of that script and summarised in `README.md`.\n\n"
     )
     path.write_bytes((head + body + "\n").encode("utf-8"))

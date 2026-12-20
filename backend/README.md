@@ -37,7 +37,7 @@ EventBridge, every minute ─> ushma-heartbeat ─> IoT Core ─> PC1's ingest �
 
 - `contact:false` readings are ignored.
 - "No rise" doesn't count if the baby is back at 36.5°C or above.
-- If the sensor goes quiet after `coach`, the ASHA worker is told after the same wait.
+- If the sensor goes quiet after `coach`, the ASHA worker is told after the same wait, unless the last reading since the `coach` showed the baby warm again.
 - Each alert is its own row. The same level isn't repeated for 60 minutes; a higher level always goes out.
 - Readings more than 60 minutes old (queued offline) are stored but don't raise alerts.
 
@@ -62,14 +62,13 @@ Without it, the live site freezes whenever the simulator is closed. Once a minut
 
 Switch it with the stack parameter `HeartbeatEnabled` (`true` or `false`, default `false`). `false` disables the schedule; no code change is needed.
 
-Two known side effects in demo mode:
-
-- Starting the simulator can look like a small fall for a healthy baby. In a simulation, about 1 start in 17 gave one of the 14 healthy babies a false `coach`. For filming, start the simulator a few minutes early, or switch the heartbeat off.
-- A baby that was coached in the last 2 hours, then recovered, will very likely get a false `asha`, "No reading since coaching". The ladder only looks back 2 minutes in demo mode, and heartbeat readings are 2 to 3 minutes apart.
+One known side effect in demo mode: starting the simulator can look like a small fall for a healthy baby. In a simulation, about 1 start in 17 gave one of the 14 healthy babies a false `coach`. For filming, start the simulator a few minutes early, or switch the heartbeat off.
 
 ## Alert study (simulated, not clinical evidence)
 
 `tools/alert_study.py` asks how often the REAL rules cry wolf and what they miss. It imports the rules unchanged and replays made-up nights the way `alerts.py` does. Results: [`tools/alert_study_results.md`](tools/alert_study_results.md).
+
+The results are for the rules after the 20 December 2026 fix for false "No reading since coaching" alerts. The study was also run on the rules before that fix. Every figure for the live rules came out the same, because the fault showed up in demo mode, and the study uses the REAL rules. Set `STUDY_OLD_RULES=1` to replay the earlier rules.
 
 ```powershell
 .venv\Scripts\python tools\alert_study.py
@@ -99,7 +98,7 @@ At those settings, 0 to 0.2% of babies that truly fell below 36°C got no `asha`
 | Baths cool by 0.3 to 0.9°C | **Guess**, guided by [a trial in 76 preterm babies](https://pmc.ncbi.nlm.nih.gov/articles/PMC11439445/) (mean fall 0.44°C with sponge bathing) |
 | Noise per reading, nappy changes (3 a night), loose probes (1 a night), cold-night effect, cooling speeds | **Guesses** |
 
-One change to consider: use the middle of the last three readings. In the study it cut false `coach` alerts by 15 to 38% and `asha` by 16 to 51%, and delayed `referral` by about 5 minutes. It did nothing for false `referral` alerts. That needs a better way to spot a loose probe. The rules have not been changed.
+One change to consider: use the middle of the last three readings. In the study it cut false `coach` alerts by 15 to 39% and `asha` by 16 to 51%, and delayed `referral` by about 5 minutes. It did nothing for false `referral` alerts. That needs a better way to spot a loose probe. This change has not been made.
 
 ## Deploy
 

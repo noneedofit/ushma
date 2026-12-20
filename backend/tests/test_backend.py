@@ -195,6 +195,28 @@ def test_sweep_tells_asha_when_the_sensor_goes_quiet(world):
     assert world.texts[-1][0] == ASHA
 
 
+def test_recovered_baby_that_goes_quiet_is_not_escalated(world, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    for temp in (37.22, 36.87, 36.87):
+        world.read(temp, seconds=3)
+    assert world.levels() == ["coach"]
+    for _ in range(200):
+        world.read(37.0, seconds=3)
+    world.clock += timedelta(seconds=130)  # longer than the demo window
+    world.sweep()
+    assert world.levels() == ["coach"]
+
+
+def test_silence_after_coaching_still_escalates_in_demo_mode(world, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    for temp in (36.8, 36.2, 36.1):
+        world.read(temp, seconds=3)
+    assert world.levels() == ["coach"]
+    world.clock += timedelta(seconds=130)
+    world.sweep()
+    assert world.levels() == ["coach", "asha"]
+
+
 def test_placeholder_phones_are_never_texted(world):
     for temp in (34.8, 34.7):
         world.read(temp, baby="B02")
