@@ -26,6 +26,12 @@ The team films the clips below; PC3 edits them into one video under 3 minutes, f
 
 Clips 7 and 8 need the deployed backend; clips 3–6 work on the live link today.
 
+Once the dashboard is connected to AWS, the Cool B01 button goes away (it only exists on demo data). For clip 4, PC1 starts the cooling from a laptop instead, and you film the phone as before:
+
+```bash
+python device/simulator/simulate.py --cool B01
+```
+
 ## Handing over
 
 Put the files in a shared Drive folder named `ushma-video`, named by clip number and take: `04-escalation-take2.mp4`. Send PC3 the link. Do not trim or add filters; send the originals.
