@@ -247,6 +247,12 @@ def main(argv=None):
     babies = build_babies(args)
     ids = list(babies)
 
+    if args.rounds == 0 and args.transport != "stdout" and not args.no_live:
+        print(
+            "WARNING: --rounds 0 runs forever against AWS and writes continuously "
+            "to DynamoDB/IoT until Ctrl+C. Pass --rounds N to limit cost.",
+            file=sys.stderr,
+        )
     transport = make_transport(args)
     now = datetime.now(timezone.utc).replace(microsecond=0)
     try:
