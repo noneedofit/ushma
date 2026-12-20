@@ -20,9 +20,11 @@ are stored; the alert Lambda (PC2) ignores them and the dashboard shows
 
 import json
 import logging
+import math
 import os
 import re
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 logger = logging.getLogger()
@@ -34,6 +36,8 @@ BABY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 # Anything outside this window is a broken probe, not a reading worth storing.
 MIN_TEMP_C, MAX_TEMP_C = 0.0, 45.0
 SKIN_MIN_C, SKIN_MAX_C = 25.0, 42.0
+MAX_FUTURE_MINUTES = 15
+TTL_SECONDS = 30 * 86400
 
 _table = None
 
@@ -62,11 +66,17 @@ def _normalise_ts(value):
         raise InvalidReading(f"bad ts {value!r}") from exc
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    utc = parsed.astimezone(timezone.utc)
+    if (
+        os.environ.get("ALLOW_FUTURE_TS") != "true"
+        and utc > datetime.now(timezone.utc) + timedelta(minutes=MAX_FUTURE_MINUTES)
+    ):
+        raise InvalidReading(f"ts {value!r} is more than {MAX_FUTURE_MINUTES} min in the future")
+    return utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _is_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def to_item(message):
@@ -97,6 +107,7 @@ def to_item(message):
         "ts": _normalise_ts(message.get("ts")),
         "tempC": Decimal(str(round(float(temp), 2))),
         "contact": contact,
+        "ttl": int(time.time()) + TTL_SECONDS,
     }
 
     battery = message.get("battery")
