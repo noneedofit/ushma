@@ -131,8 +131,9 @@ export function get(id) {
 export function ack(id, ts) {
   const b = babies[id]
   const acked = []
+  const cutoff = Date.parse(ts)
   for (const a of b?.alerts ?? []) {
-    if (a.status === 'open' && a.ts <= ts) {
+    if (a.status === 'open' && Date.parse(a.ts) <= cutoff) {
       a.status = 'acked'
       acked.push(a.ts)
     }
@@ -149,7 +150,7 @@ export function startDemo(stepMs = 2500) {
   // the log shows real-looking times instead of one repeated minute.
   const step = () => {
     if (i >= DEMO_TEMPS.length) return stopDemo()
-    const back = (ts) => new Date(Date.parse(ts) - 5 * 60e3).toISOString()
+    const back = (ts) => iso(Date.parse(ts) - 5 * 60e3)
     if (i > 0) {
       b.readings.forEach((r) => (r.ts = back(r.ts)))
       b.alerts.forEach((a) => (a.ts = back(a.ts)))
