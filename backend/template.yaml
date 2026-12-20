@@ -53,6 +53,9 @@ Resources:
         - {AttributeName: ts, KeyType: RANGE}
       StreamSpecification:
         StreamViewType: NEW_IMAGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
 
   AlertsTable:
     Type: AWS::DynamoDB::Table
@@ -65,6 +68,9 @@ Resources:
       KeySchema:
         - {AttributeName: babyId, KeyType: HASH}
         - {AttributeName: ts, KeyType: RANGE}
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
 
   NightsTable:
     Type: AWS::DynamoDB::Table
@@ -156,11 +162,16 @@ Resources:
             - Effect: Allow
               Action: [polly:SynthesizeSpeech]
               Resource: "*"
-            # An SMS to a phone number has no ARN, so it needs "*".
-            # That also covers the two email topics above.
             - Effect: Allow
               Action: [sns:Publish]
-              Resource: "*"
+              Resource:
+                - !Ref FamilyTopic
+                - !Ref AshaTopic
+            # Direct SMS to a phone number has no topic ARN; NotResource keeps
+            # topic publishing scoped to FamilyTopic and AshaTopic above.
+            - Effect: Allow
+              Action: [sns:Publish]
+              NotResource: "arn:aws:sns:*:*:*"
       Events:
         NewReading:
           Type: DynamoDB
