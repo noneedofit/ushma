@@ -29,7 +29,6 @@ export const STR = {
     live: 'Live',
     liveApi: 'Connected to AWS',
     mock: 'Demo data',
-    cool: 'Cool B01',
     tryDemo: 'See an alert (demo)',
     exitDemo: 'Back to live',
     reset: 'Reset',
@@ -80,6 +79,14 @@ export const STR = {
     stop: 'Stop',
     call108: 'Call 108',
     callAsha: 'Call ASHA',
+    night: {
+      who: (n) => `${n}, 5 days old. Simulation.`,
+      home: 'Aarohi’s home', asha: 'ASHA, Sunita Devi', hospital: 'Hospital',
+      say: ['Warm and safe.', 'The family is told: warm the baby, skin to skin.', 'Still cold. The ASHA is told: reach the family now.', 'Very cold. Call 108 and go to hospital.'],
+      off: 'The probe is off. No alarm, just a note to put it back.',
+      takeOff: 'Take the probe off', putBack: 'Put it back', play: 'Play the night', mute: 'Mute', unmute: 'Unmute',
+      phone: 'See the ASHA’s screen', slider: 'Skin temperature, °C',
+    },
   },
   hi: {
     brand: 'ऊष्मा',
@@ -106,7 +113,6 @@ export const STR = {
     live: 'लाइव',
     liveApi: 'AWS से जुड़ा',
     mock: 'डेमो डेटा',
-    cool: 'B01 को ठंडा करें',
     tryDemo: 'अलर्ट देखें (डेमो)',
     exitDemo: 'लाइव पर लौटें',
     reset: 'रीसेट',
@@ -157,6 +163,14 @@ export const STR = {
     stop: 'रोकें',
     call108: '108 पर कॉल करें',
     callAsha: 'आशा को कॉल करें',
+    night: {
+      who: (n) => `${n}, 5 दिन। सिमुलेशन।`,
+      home: 'आरोही का घर', asha: 'आशा, सुनीता देवी', hospital: 'अस्पताल',
+      say: ['शिशु गर्म और सुरक्षित है।', 'परिवार को सलाह: शिशु को त्वचा से त्वचा लगाकर गर्म करें।', 'शिशु अब भी ठंडा है। आशा को सूचना: परिवार से अभी संपर्क करें।', 'शिशु बहुत ठंडा है। 108 पर कॉल करें और अस्पताल जाएँ।'],
+      off: 'प्रोब हट गया है। अलार्म नहीं, बस वापस लगाने की सूचना।',
+      takeOff: 'प्रोब हटाएँ', putBack: 'वापस लगाएँ', play: 'पूरी रात देखें', mute: 'आवाज़ बंद', unmute: 'आवाज़ चालू',
+      phone: 'आशा की स्क्रीन देखें', slider: 'त्वचा का तापमान, °C',
+    },
   },
   hl: {
     brand: 'Ushma',
@@ -183,7 +197,6 @@ export const STR = {
     live: 'Live',
     liveApi: 'AWS se juda',
     mock: 'Demo data',
-    cool: 'B01 ko thanda karein',
     tryDemo: 'Alert dekhein (demo)',
     exitDemo: 'Live par lautein',
     reset: 'Reset',
@@ -234,6 +247,14 @@ export const STR = {
     stop: 'Rokein',
     call108: '108 par call karein',
     callAsha: 'ASHA ko call karein',
+    night: {
+      who: (n) => `${n}, 5 din. Simulation.`,
+      home: 'Aarohi ka ghar', asha: 'ASHA, Sunita Devi', hospital: 'Hospital',
+      say: ['Shishu garam aur surakshit hai.', 'Parivaar ko salah: shishu ko skin-to-skin garam karein.', 'Shishu ab bhi thanda hai. ASHA ko suchna: parivaar se abhi sampark karein.', 'Shishu bahut thanda hai. 108 par call karein aur hospital jaayein.'],
+      off: 'Probe hat gaya hai. Alarm nahi, bas wapas lagaane ki suchna.',
+      takeOff: 'Probe hataayein', putBack: 'Wapas lagaayein', play: 'Poori raat dekhein', mute: 'Awaaz band', unmute: 'Awaaz chalu',
+      phone: 'ASHA ki screen dekhein', slider: 'Skin ka taapmaan, °C',
+    },
   },
 }
 

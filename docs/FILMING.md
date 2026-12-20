@@ -32,7 +32,7 @@ For clip 4, PC1 starts the cooling from a laptop and you film the phone. Wait at
 python device/simulator/simulate.py --cool B01
 ```
 
-Backup if the simulator isn't running: tap **See an alert (demo)** at the bottom of the site. It uses sample data in the browser, so we label it "In-browser demo" in the edit.
+Backup if the simulator isn't running: tap **See an alert (demo)** at the bottom of the site, press **Play the night**, then **See the ASHA's screen** once the ASHA's window lights up. It uses sample data in the browser, so we label it "In-browser demo" in the edit.
 
 ## Handing over
 

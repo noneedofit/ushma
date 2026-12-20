@@ -4,6 +4,7 @@ import { demo, hasApi } from './data/api'
 import AshaList from './views/AshaList'
 import BabyDetail from './views/BabyDetail'
 import FamilyPage from './views/FamilyPage'
+import Night from './views/Night'
 
 const LANGS = [['en', 'EN'], ['hi', 'हिंदी'], ['hl', 'Hinglish']]
 
@@ -37,6 +38,29 @@ export default function App() {
   }, [lang])
 
   const family = view === 'family'
+  const langs = (
+    <nav className="lang" aria-label="Language">
+      {LANGS.map(([k, label]) => (
+        <button key={k} className={lang === k ? 'on' : ''} aria-pressed={lang === k} onClick={() => setLang(k)} lang={k === 'hi' ? 'hi' : 'en'}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
+
+  const startDemo = () => {
+    demo.start()
+    setCooling(true)
+    location.hash = '#/'
+  }
+
+  if (view === 'night') {
+    return (
+      <LangCtx.Provider value={ctx}>
+        <Night onPhone={startDemo} langs={langs} />
+      </LangCtx.Provider>
+    )
+  }
 
   return (
     <LangCtx.Provider value={ctx}>
@@ -49,13 +73,7 @@ export default function App() {
               <span lang="hi">ऊष्मा</span>
             </a>
           )}
-          <nav className="lang" aria-label="Language">
-            {LANGS.map(([k, label]) => (
-              <button key={k} className={lang === k ? 'on' : ''} aria-pressed={lang === k} onClick={() => setLang(k)} lang={k === 'hi' ? 'hi' : 'en'}>
-                {label}
-              </button>
-            ))}
-          </nav>
+          {langs}
         </header>
 
         <main>
@@ -71,13 +89,11 @@ export default function App() {
                   demo.stop()
                   setCooling(false)
                 } else {
-                  demo.start()
-                  setCooling(true)
-                  location.hash = '#/'
+                  location.hash = '#/night'
                 }
               }}
             >
-              {!cooling ? (hasApi ? t.tryDemo : t.cool) : hasApi ? t.exitDemo : t.reset}
+              {!cooling ? t.tryDemo : hasApi ? t.exitDemo : t.reset}
             </button>
         </footer>}
       </div>

@@ -23,6 +23,8 @@ Each reading averages several samples, so the first one after a change can land 
 | 24.0 | `"tempC":24.00, "contact":false` | probe off the skin |
 | 37.0 | `"tempC":37.00, "contact":true` | back on |
 
+We also compiled the complete firmware, Wi-Fi and AWS code included, in Wokwi with the placeholder `secrets.example.h`: it builds and boots. That doesn't test a real AWS connection.
+
 We ran these five steps in Wokwi and got this output. Alerts are decided in the AWS backend, not on the device.
 
 ## After changing the firmware
