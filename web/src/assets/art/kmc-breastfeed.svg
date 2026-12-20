@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" role="img" aria-label="Mother warmly wrapped in shawl breastfeeding her cap-wearing newborn sheltered from drafts">
+  <defs>
+    <radialGradient id="kmc3Hearth" cx="52%" cy="54%" r="55%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.32"/>
+      <stop offset="58%" stop-color="#F5A623" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1D1714" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="kmc3Shawl" x1="22" y1="54" x2="128" y2="154" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#213B5E"/>
+      <stop offset="100%" stop-color="#112036"/>
+    </linearGradient>
+    <linearGradient id="kmc3Skin" x1="56" y1="28" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5A97C"/>
+      <stop offset="100%" stop-color="#C88255"/>
+    </linearGradient>
+    <linearGradient id="kmc3Wrap" x1="56" y1="92" x2="136" y2="136" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D98B2B"/>
+      <stop offset="100%" stop-color="#9A5913"/>
+    </linearGradient>
+    <clipPath id="kmc3Frame">
+      <rect x="4" y="4" width="152" height="152" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#kmc3Frame)">
+    <!-- Warm earthen lantern backdrop -->
+    <rect x="4" y="4" width="152" height="152" rx="22" fill="#1D1714"/>
+    <rect x="4" y="4" width="152" height="152" fill="url(#kmc3Hearth)"/>
+
+    <!-- Protective shelter arc behind mother (symbolizing shielding baby from cold winter drafts) -->
+    <path d="M22 140C16 92 34 38 78 24C108 15 134 28 144 50" stroke="#F5A623" stroke-opacity="0.22" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M16 132C10 86 28 32 72 17" stroke="#F5A623" stroke-opacity="0.11" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+
+    <!-- Mother's hair & bun -->
+    <circle cx="44" cy="49" r="10" fill="#121016"/>
+    <path d="M47 45C48 31 59 23 72 24C81 24.8 86 30 86 36C80 32.5 72 32 66 36C60 40 57 45 55 51C50 50.5 47.5 48 47 45Z" fill="#16141C"/>
+
+    <!-- Mother's head & calm downward gaze -->
+    <path d="M56 44C56.5 34.5 64.5 29 73.5 30C82 31 86.5 37.5 85.8 45C85.5 48.5 87.5 51.4 87.8 53C88 54.4 86 55.6 84.8 56.2C84 60.5 80.5 64 74.8 64.5L73 72L56.5 70L58.5 58.5C56.6 54.5 55.8 49.5 56 44Z" fill="url(#kmc3Skin)"/>
+    <path d="M77 45.2C79 46.5 81.2 46.5 82.8 45.4" stroke="#2D1A12" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M78.8 57.5C80.6 58.3 82.4 58 83.6 57" stroke="#6E3B25" stroke-width="1.3" stroke-linecap="round"/>
+    <circle cx="83.3" cy="39.5" r="1.4" fill="#FF4A5B"/>
+
+    <!-- Mother's draped warm winter shawl & sari covering shoulders and sheltering baby -->
+    <path d="M24 156L30 96C33 75 48 64 68 65C82 65.5 92 73 96 86L106 156H24Z" fill="url(#kmc3Shawl)"/>
+    <!-- Delicate saffron shawl drape sweeping across shoulder and respectfully framing nursing cradle -->
+    <path d="M36 92C44 74 58 66 74 67.5C64 78 62 94 74 106L96 156H36L36 92Z" fill="#182D49"/>
+    <path d="M72 67.5C62.5 78 60.5 94 72 106.5" stroke="#F5A623" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Swaddled newborn cradled horizontally/diagonally close at chest level -->
+    <path d="M72 95C88 92 114 96 128 106C136 112 135 125 125 130C108 138 78 134 64 123C57 117 61 97 72 95Z" fill="url(#kmc3Wrap)"/>
+    <!-- Subtle warm woven stripe on swaddle -->
+    <path d="M98 97C94 108 93 121 97 133" stroke="#FFF2CC" stroke-opacity="0.32" stroke-width="1.5"/>
+    <path d="M113 100C110 110 110 121 113 131" stroke="#FFF2CC" stroke-opacity="0.25" stroke-width="1.2"/>
+
+    <!-- Newborn's cozy head turned toward mother, wearing warm knitted topi -->
+    <circle cx="77" cy="100" r="12.5" fill="#F1BF99"/>
+    <!-- Knit cap on baby -->
+    <path d="M70 89C76 85.5 85 88 89 95C91.5 99.5 90.5 106 87 109.5C85 102 80 95 70 89Z" fill="#F5A623"/>
+    <path d="M71 89.8C79.5 95 84.5 101.5 86.5 108.5" stroke="#FFF2CC" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="2 2"/>
+    <circle cx="88" cy="89" r="2.8" fill="#FFCA58"/>
+    <!-- Baby's closed peaceful eye -->
+    <path d="M71 100.5C72.5 101.5 74.5 101.5 75.8 100.5" stroke="#4D2919" stroke-width="1.3" stroke-linecap="round"/>
+
+    <!-- Mother's warm supporting arm & hand cradling newborn underneath -->
+    <path d="M44 114C56 126 78 134 104 132C111 131.5 115.5 128 114.5 124.5C113.5 121.2 108.5 120 101 120.5C81 122 65 117 54 106Z" fill="url(#kmc3Skin)"/>
+    <!-- Delicate golden bangle on mother's wrist -->
+    <path d="M51 111C53.5 114.5 53 118.5 50 120.5" stroke="#F5A623" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Soft warm nourishment glow (subtle droplets/sparkle of warmth) -->
+    <circle cx="64" cy="94" r="2.2" fill="#F5A623" fill-opacity="0.7"/>
+    <circle cx="57" cy="86" r="1.4" fill="#FFF2CC" fill-opacity="0.55"/>
+    <circle cx="122" cy="88" r="1.8" fill="#F5A623" fill-opacity="0.5"/>
+
+    <!-- Subtle frame edge -->
+    <rect x="4.5" y="4.5" width="151" height="151" rx="21.5" stroke="#F5A623" stroke-opacity="0.16" stroke-width="1"/>
+  </g>
+</svg>

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" role="img" aria-label="Mother holding newborn skin-to-skin on bare chest inside sari wrap">
+  <defs>
+    <radialGradient id="kmc1Hearth" cx="54%" cy="54%" r="52%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.34"/>
+      <stop offset="56%" stop-color="#F5A623" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1F1D1B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="kmc1HeatCore" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF2CC" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#F5A623" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#F5A623" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="kmc1Sari" x1="28" y1="74" x2="128" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D3557"/>
+      <stop offset="100%" stop-color="#112138"/>
+    </linearGradient>
+    <linearGradient id="kmc1Skin" x1="56" y1="30" x2="108" y2="124" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5A97C"/>
+      <stop offset="100%" stop-color="#C88255"/>
+    </linearGradient>
+    <linearGradient id="kmc1BabySkin" x1="78" y1="68" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1BF99"/>
+      <stop offset="100%" stop-color="#D7976B"/>
+    </linearGradient>
+    <clipPath id="kmc1Frame">
+      <rect x="4" y="4" width="152" height="152" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#kmc1Frame)">
+    <!-- Warm earthen lantern backdrop -->
+    <rect x="4" y="4" width="152" height="152" rx="22" fill="#1D1714"/>
+    <rect x="4" y="4" width="152" height="152" fill="url(#kmc1Hearth)"/>
+
+    <!-- Subtle circular lantern aura behind mother & newborn -->
+    <circle cx="84" cy="86" r="54" stroke="#F5A623" stroke-opacity="0.14" stroke-width="1"/>
+    <circle cx="84" cy="86" r="68" stroke="#F5A623" stroke-opacity="0.07" stroke-width="1"/>
+
+    <!-- Mother's back hair bun (juda) & hair silhouette -->
+    <circle cx="43" cy="49" r="10.5" fill="#121016"/>
+    <path d="M46 46C46 31 57 22 71 23C80 23.5 85 29 85 35C81 32 74 31 67 34C61 36.5 58 43 56 50C51 50 47 48.5 46 46Z" fill="#16141C"/>
+    <!-- Subtle saffron hairpin accent -->
+    <path d="M49 41.5C51.5 43.5 52.5 46.5 52 49.5" stroke="#F5A623" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- Mother's head & serene tilted profile looking down lovingly at baby -->
+    <path d="M56 44C56 34.5 64 28.5 73.5 29.5C82 30.5 86.5 37 86 44.5C85.7 48.5 87.8 51.5 88.2 53C88.5 54.4 86.5 55.6 85.4 56.3C84.8 60.5 81.2 64 75.5 64.5L73.5 72.5L56.5 70L58.5 58.5C56.7 54.5 56 49.5 56 44Z" fill="url(#kmc1Skin)"/>
+    <!-- Mother's closed peaceful eye, gentle smile, warm bindi -->
+    <path d="M77.5 44.5C79.4 45.6 81.6 45.6 83.2 44.6" stroke="#2D1A12" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M79.2 57.6C81 58.4 82.9 58 84 57" stroke="#6E3B25" stroke-width="1.3" stroke-linecap="round"/>
+    <circle cx="83.6" cy="39.2" r="1.4" fill="#FF4A5B"/>
+    <!-- Delicate small earring -->
+    <circle cx="66.5" cy="52.5" r="2" stroke="#F5A623" stroke-width="1.2"/>
+
+    <!-- Mother's shoulders, bare upper chest zone (skin-to-skin), and torso -->
+    <path d="M36 156L40 94C41.5 78 51 69 65 68.5L77 70C87 72 95 81 96 95L95 156H36Z" fill="url(#kmc1Skin)"/>
+
+    <!-- Radiant warmth core RIGHT between mother's chest and baby's chest -->
+    <circle cx="88" cy="96" r="28" fill="url(#kmc1HeatCore)"/>
+
+    <!-- Mother's draped indigo sari pallu over back shoulder -->
+    <path d="M34 156L38 92C40 76 50 67.5 63 67.5C56 76 53 89 56 105L64 156H34Z" fill="url(#kmc1Sari)"/>
+    <path d="M61 68C54.5 77 52 89.5 55 105.5L62.5 156" stroke="#F5A623" stroke-width="2.2" stroke-opacity="0.88"/>
+
+    <!-- Newborn upright chest-to-chest (bare torso against mother's chest, head turned sideways for clear airway) -->
+    <!-- Baby's bare back & tucked curled legs -->
+    <path d="M84 85C92 81 104 83 108.5 92C112.5 100 111 114 103.5 123C97.5 130 88 131 82.5 124C78.5 119 79 102 84 85Z" fill="url(#kmc1BabySkin)"/>
+    <!-- Baby's tiny folded arm resting gently on mother's chest -->
+    <path d="M87 95C82 97 79.5 101 82.5 104.5C85 107.2 91 105.5 94 102.5" stroke="#B67249" stroke-width="1.5" stroke-linecap="round" fill="url(#kmc1BabySkin)"/>
+    <!-- Baby's head turned sideways resting on mother's upper chest (nose/mouth clearly open to side) -->
+    <circle cx="96" cy="75.5" r="13.5" fill="url(#kmc1BabySkin)"/>
+    <!-- Tiny cozy winter knit cap on baby's head -->
+    <path d="M85.5 67.5C88.5 61 97.5 59.5 104 64C108.5 67.2 110.2 73 108.5 79C104.2 73.5 96.5 69.5 85.5 67.5Z" fill="#F5A623"/>
+    <path d="M85.2 68.5C94.5 70.2 102.5 74 107.8 79.8" stroke="#FFF2CC" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 2.5"/>
+    <circle cx="105.5" cy="61.5" r="3" fill="#F5A623"/>
+    <!-- Baby's peaceful closed eye & tiny nose/mouth visible in clear air -->
+    <path d="M90 77.2C91.4 78.2 93.2 78.2 94.4 77.4" stroke="#4D2919" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M87 81.8C88.2 82.5 89.6 82.4 90.6 81.8" stroke="#7A442B" stroke-width="1.2" stroke-linecap="round"/>
+
+    <!-- Secure KMC cloth wrap (indigo sari/dupatta) hugging baby's back & bottom while leaving head/chest warm -->
+    <path d="M46 113C66 105 94 103 116 108C121 122 120 140 116 156H44L46 113Z" fill="url(#kmc1Sari)"/>
+    <!-- Saffron-gold woven sari border along the top edge of the wrap -->
+    <path d="M46 113.5C66 105.8 94 103.8 115.5 108.5" stroke="#F5A623" stroke-width="3" stroke-linecap="round"/>
+    <path d="M46.5 118C66.5 110.8 93.5 109 114.5 113.2" stroke="#F5A623" stroke-opacity="0.45" stroke-width="1.1" stroke-dasharray="3 3"/>
+
+    <!-- Mother's supportive warm hand cradling baby's back over the wrap -->
+    <path d="M52 125C64 123 80 120 93 118.5C99 117.8 103.5 120.5 103.5 124.2C103.5 127.8 98.5 130.5 91.5 131.5C78 133.5 62 135 50 135.5Z" fill="url(#kmc1Skin)"/>
+    <path d="M57 124.5C58.5 127.8 58.8 131.5 57.5 134.8" stroke="#F5A623" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- 3 luminous golden USHMA (warmth) waves radiating directly from chest-to-chest contact -->
+    <g stroke="#F5A623" stroke-width="2" stroke-linecap="round">
+      <path d="M116 86C119.5 83.5 122.5 85 125.5 82.5"/>
+      <path d="M118 94C122 91.5 125.5 93 129 90.5"/>
+      <path d="M117 102C120.5 100 123.5 101.2 126.5 99"/>
+    </g>
+    <!-- Subtle inner border frame -->
+    <rect x="4.5" y="4.5" width="151" height="151" rx="21.5" stroke="#F5A623" stroke-opacity="0.16" stroke-width="1"/>
+  </g>
+</svg>

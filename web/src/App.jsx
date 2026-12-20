@@ -1,122 +1,79 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useMemo, useState } from 'react'
+import { LangCtx, STR } from './i18n'
+import { demo, isLive } from './data/api'
+import AshaList from './views/AshaList'
+import BabyDetail from './views/BabyDetail'
+import FamilyPage from './views/FamilyPage'
+import mark from './assets/art/ushma-ember-mark.svg'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function useRoute() {
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const on = () => {
+      setHash(location.hash)
+      window.scrollTo(0, 0)
+    }
+    addEventListener('hashchange', on)
+    return () => removeEventListener('hashchange', on)
+  }, [])
+  const [, view, id] = hash.replace(/^#\/?/, '/').split('/')
+  return { view: view || 'list', id }
 }
 
-export default App
+export default function App() {
+  const { view, id } = useRoute()
+  const [lang, setLang] = useState(() => new URLSearchParams(location.search).get('lang') || localStorage.ushmaLang || 'en')
+  const [cooling, setCooling] = useState(false)
+  const ctx = useMemo(() => ({ lang, t: STR[lang], setLang }), [lang])
+  const t = STR[lang]
+
+  useEffect(() => {
+    document.documentElement.lang = lang
+    localStorage.ushmaLang = lang
+  }, [lang])
+
+  const family = view === 'family'
+
+  return (
+    <LangCtx.Provider value={ctx}>
+      <div className={`app ${family ? 'is-family' : ''}`}>
+        <header className="top">
+          <a className="brand" href="#/">
+            <img src={mark} alt="" width="22" height="22" />
+            <span>{t.brand}</span>
+          </a>
+          <button className="lang" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} aria-label="Switch language">
+            <span className={lang === 'en' ? 'on' : ''}>EN</span>
+            <span className={lang === 'hi' ? 'on' : ''}>हिन्दी</span>
+          </button>
+        </header>
+
+        <main>
+          {view === 'b' && id ? <BabyDetail id={id} /> : family ? <FamilyPage id={id || 'B01'} /> : <AshaList />}
+        </main>
+
+        <footer className="foot">
+          <span className={`source ${isLive ? 'live' : ''}`}>{isLive ? t.liveApi : t.mock}</span>
+          {demo && !family && (
+            <button
+              className="cool"
+              onClick={() => {
+                if (cooling) {
+                  demo.reset()
+                  setCooling(false)
+                } else {
+                  demo.start()
+                  setCooling(true)
+                  location.hash = '#/'
+                }
+              }}
+            >
+              {cooling ? t.reset : t.cool}
+            </button>
+          )}
+          <span className="proto">{t.prototype}</span>
+        </footer>
+      </div>
+    </LangCtx.Provider>
+  )
+}

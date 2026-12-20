@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 176" width="390" height="176" preserveAspectRatio="xMidYMax slice" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="nightSky" x1="195" y1="0" x2="195" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050A14"/>
+      <stop offset="48%" stop-color="#0B192E"/>
+      <stop offset="82%" stop-color="#0C1C31"/>
+      <stop offset="100%" stop-color="#070E1A"/>
+    </linearGradient>
+    <radialGradient id="frostGlow" cx="76%" cy="22%" r="58%">
+      <stop offset="0%" stop-color="#7CD4FD" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#7CD4FD" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="villageDiya" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.85"/>
+      <stop offset="45%" stop-color="#F5A623" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#F5A623" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mistLayer1" x1="195" y1="98" x2="195" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7CD4FD" stop-opacity="0.13"/>
+      <stop offset="55%" stop-color="#0E1D31" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="mistLayer2" x1="195" y1="122" x2="195" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7CD4FD" stop-opacity="0.09"/>
+      <stop offset="70%" stop-color="#070E1A" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="bottomFade" x1="195" y1="138" x2="195" y2="176" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070E1A" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep North Indian winter sky -->
+  <rect width="390" height="176" fill="url(#nightSky)"/>
+  <rect width="390" height="176" fill="url(#frostGlow)"/>
+
+  <!-- Subtle winter stars & cold haze particles -->
+  <g fill="#F5F8FC">
+    <circle cx="44" cy="24" r="1.0" opacity="0.55"/>
+    <circle cx="98" cy="15" r="0.8" opacity="0.38"/>
+    <circle cx="146" cy="34" r="1.1" opacity="0.45"/>
+    <circle cx="212" cy="18" r="0.9" opacity="0.50"/>
+    <circle cx="268" cy="28" r="1.2" opacity="0.62"/>
+    <circle cx="318" cy="16" r="0.8" opacity="0.42"/>
+    <circle cx="354" cy="42" r="1.0" opacity="0.48"/>
+    <circle cx="294" cy="52" r="0.7" opacity="0.32"/>
+    <circle cx="72" cy="48" r="0.7" opacity="0.30"/>
+  </g>
+
+  <!-- Faint cold-wave frost isotherm arcs across upper right sky -->
+  <path d="M210 10C266 26 322 24 390 6" stroke="#7CD4FD" stroke-opacity="0.12" stroke-width="1"/>
+  <path d="M180 34C250 56 320 48 390 28" stroke="#7CD4FD" stroke-opacity="0.09" stroke-width="1"/>
+  <path d="M238 62C296 74 344 68 390 54" stroke="#7CD4FD" stroke-opacity="0.07" stroke-width="1"/>
+
+  <!-- Distant plains ridge & rural neem/mango tree silhouettes -->
+  <path d="M0 132 C42 126 68 128 104 123 C140 118 172 124 218 120 C264 116 312 122 390 114 L390 176 L0 176 Z" fill="#0B1626" opacity="0.85"/>
+
+  <!-- Left village grove silhouettes -->
+  <path d="M16 127 C14 116 24 109 32 114 C36 105 49 106 52 115 C59 113 64 121 60 128 Z" fill="#091321"/>
+  <path d="M276 121 C274 112 282 106 290 110 C294 103 305 104 308 112 C314 111 318 117 314 123 Z" fill="#091321"/>
+
+  <!-- Quiet rural homestead silhouettes along right horizon -->
+  <path d="M322 122 L322 108 L342 102 L362 108 L362 122 Z" fill="#091321"/>
+  <path d="M358 122 L358 112 L378 112 L378 122 Z" fill="#08111E"/>
+  <!-- One tiny warm amber diya-lit home window (symbol of newborn warmth inside the cold night) -->
+  <circle cx="342" cy="113" r="14" fill="url(#villageDiya)"/>
+  <rect x="340.5" y="111.5" width="3" height="3.5" rx="0.6" fill="#F5A623"/>
+
+  <!-- Winter kohra (ground fog) waves dissolving seamlessly into Winter Night canvas -->
+  <path d="M0 124 C74 112 138 134 212 122 C284 110 338 128 390 118 L390 176 L0 176 Z" fill="url(#mistLayer1)"/>
+  <path d="M0 140 C86 128 164 148 256 134 C318 125 358 138 390 132 L390 176 L0 176 Z" fill="url(#mistLayer2)"/>
+  <rect y="138" width="390" height="38" fill="url(#bottomFade)"/>
+</svg>

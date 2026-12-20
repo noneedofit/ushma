@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" role="img" aria-label="USHMA warmth mark">
+  <defs>
+    <radialGradient id="ushmaHalo" cx="50%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#FF4A5B" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ushmaFlame" x1="24" y1="9" x2="24" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5D6"/>
+      <stop offset="48%" stop-color="#F5A623"/>
+      <stop offset="100%" stop-color="#FF4A5B"/>
+    </linearGradient>
+    <linearGradient id="ushmaCup" x1="10" y1="26" x2="38" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F8FC" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#7CD4FD" stop-opacity="0.72"/>
+    </linearGradient>
+  </defs>
+  <!-- Ambient warmth halo -->
+  <circle cx="24" cy="25" r="22" fill="url(#ushmaHalo)"/>
+  <!-- Inner diya/thermal flame core -->
+  <path d="M24 9.5C24 9.5 31.2 17.4 31.2 23.6C31.2 27.9 28 31.2 24 31.2C20 31.2 16.8 27.9 16.8 23.6C16.8 17.4 24 9.5 24 9.5Z" fill="url(#ushmaFlame)"/>
+  <!-- Luminous newborn warmth seed inside flame -->
+  <path d="M24 17.2C24 17.2 27.2 21.1 27.2 24.1C27.2 26.1 25.8 27.6 24 27.6C22.2 27.6 20.8 26.1 20.8 24.1C20.8 21.1 24 17.2 24 17.2Z" fill="#FFF8E6" fill-opacity="0.92"/>
+  <!-- Cupped protective hands / earthen diya cradle -->
+  <path d="M9.5 27.5C11.4 34.4 17.1 38.5 24 38.5C30.9 38.5 36.6 34.4 38.5 27.5" stroke="url(#ushmaCup)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M13.5 31.4C16.1 34.1 19.8 35.6 24 35.6C28.2 35.6 31.9 34.1 34.5 31.4" stroke="#F5A623" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round"/>
+</svg>

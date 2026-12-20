@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from 'react'
+import { getBaby, levelOf } from '../data/api'
+import { useT, SPEECH } from '../i18n'
+import orb from '../assets/art/audio-voice-orb.svg'
+import skin from '../assets/art/kmc-skin-to-skin.svg'
+import cap from '../assets/art/kmc-cap-blanket.svg'
+import feed from '../assets/art/kmc-breastfeed.svg'
+
+const ART = [skin, cap, feed]
+const KEYS = ['ok', 'coach', 'asha', 'referral']
+
+// The page the SMS links to: hear first, then three pictures.
+export default function FamilyPage({ id }) {
+  const { t } = useT()
+  const [b, setB] = useState(null)
+  const [playing, setPlaying] = useState(false)
+  const audio = useRef(null)
+
+  useEffect(() => {
+    let alive = true
+    const load = () => getBaby(id).then((x) => alive && setB(x)).catch(() => {})
+    load()
+    const iv = setInterval(load, 3000)
+    return () => {
+      alive = false
+      clearInterval(iv)
+      speechSynthesis?.cancel()
+      audio.current?.pause()
+    }
+  }, [id])
+
+  if (!b) return <div className="loading" />
+  const level = levelOf(b.alerts)
+  const key = KEYS[level]
+
+  const play = () => {
+    if (playing) {
+      audio.current?.pause()
+      speechSynthesis?.cancel()
+      setPlaying(false)
+      return
+    }
+    setPlaying(true)
+    if (b.audioUrl) {
+      audio.current = new Audio(b.audioUrl)
+      audio.current.onended = () => setPlaying(false)
+      audio.current.play().catch(() => setPlaying(false))
+    } else {
+      const u = new SpeechSynthesisUtterance(SPEECH[level ? key : 'coach'])
+      u.lang = 'hi-IN'
+      u.rate = 0.92
+      u.onend = () => setPlaying(false)
+      speechSynthesis.cancel()
+      speechSynthesis.speak(u)
+    }
+  }
+
+  return (
+    <section className={`family lvl${level}`}>
+      <p className="fam-name">{b.name}</p>
+      <h1 className="fam-status">{t.fam[key]}</h1>
+
+      {level === 3 && (
+        <a className="sos" href="tel:108">
+          {t.call108}
+        </a>
+      )}
+
+      <button className={`orb ${playing ? 'on' : ''}`} onClick={play}>
+        <img src={orb} alt="" />
+        <span>{playing ? t.stop : t.listen}</span>
+      </button>
+
+      <ol className="steps">
+        {t.steps.map(([title, body], i) => (
+          <li key={title}>
+            <img src={ART[i]} alt="" />
+            <div>
+              <h2>{title}</h2>
+              <p>{body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

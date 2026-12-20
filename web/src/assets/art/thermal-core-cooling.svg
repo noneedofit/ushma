@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="coldCrimson" cx="70%" cy="48%" r="56%">
+      <stop offset="0%" stop-color="#FF4A5B" stop-opacity="0.38"/>
+      <stop offset="38%" stop-color="#FF4A5B" stop-opacity="0.15"/>
+      <stop offset="74%" stop-color="#7CD4FD" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="frostEncroach" cx="18%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#7CD4FD" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="320" height="220" fill="url(#coldCrimson)"/>
+  <rect width="320" height="220" fill="url(#frostEncroach)"/>
+  <!-- Contracting warmth core surrounded by crimson alert & encroaching frost rings -->
+  <circle cx="224" cy="106" r="34" stroke="#FF4A5B" stroke-opacity="0.45" stroke-width="1.4"/>
+  <circle cx="224" cy="106" r="58" stroke="#FF4A5B" stroke-opacity="0.24" stroke-width="1.1"/>
+  <circle cx="224" cy="106" r="88" stroke="#FF4A5B" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="5 4"/>
+  <circle cx="224" cy="106" r="118" stroke="#7CD4FD" stroke-opacity="0.15" stroke-width="1" stroke-dasharray="2 6"/>
+  <!-- Subtle directional cold-wave drift lines from left -->
+  <path d="M12 44 C56 54 96 42 138 62" stroke="#7CD4FD" stroke-opacity="0.16" stroke-width="1" stroke-linecap="round"/>
+  <path d="M4 72 C48 80 86 70 124 88" stroke="#7CD4FD" stroke-opacity="0.11" stroke-width="1" stroke-linecap="round"/>
+</svg>

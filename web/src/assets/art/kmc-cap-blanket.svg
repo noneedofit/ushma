@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" role="img" aria-label="Newborn wearing a warm knitted winter cap and quilt with face and nose clearly uncovered">
+  <defs>
+    <radialGradient id="kmc2Glow" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#7CD4FD" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#1D1714" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="kmc2BreathHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7CD4FD" stop-opacity="0.22"/>
+      <stop offset="70%" stop-color="#7CD4FD" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#7CD4FD" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="kmc2Cap" x1="44" y1="22" x2="116" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFCA58"/>
+      <stop offset="55%" stop-color="#F5A623"/>
+      <stop offset="100%" stop-color="#C97910"/>
+    </linearGradient>
+    <linearGradient id="kmc2Quilt" x1="20" y1="96" x2="140" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#223B5E"/>
+      <stop offset="100%" stop-color="#122138"/>
+    </linearGradient>
+    <linearGradient id="kmc2Face" x1="56" y1="54" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2C29B"/>
+      <stop offset="100%" stop-color="#D49266"/>
+    </linearGradient>
+    <clipPath id="kmc2Frame">
+      <rect x="4" y="4" width="152" height="152" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#kmc2Frame)">
+    <!-- Warm earthen lantern backdrop -->
+    <rect x="4" y="4" width="152" height="152" rx="22" fill="#1D1714"/>
+    <rect x="4" y="4" width="152" height="152" fill="url(#kmc2Glow)"/>
+
+    <!-- Soft warm razai (North Indian quilted winter blanket) tucked snugly up to chin -->
+    <path d="M12 156C16 122 36 102 64 99H96C124 102 144 122 148 156H12Z" fill="url(#kmc2Quilt)"/>
+    <!-- Quilted diamond stitch pattern on the razai -->
+    <g stroke="#7CD4FD" stroke-opacity="0.16" stroke-width="1">
+      <path d="M36 116L62 142M58 106L96 144M86 106L124 144M114 114L138 138"/>
+      <path d="M124 116L98 142M102 106L64 144M74 106L36 144M46 114L22 138"/>
+    </g>
+    <!-- Soft folded saffron/cream razai collar resting safely below chin -->
+    <path d="M37 110C53 98 69 96 80 99C91 96 107 98 123 110C115 119 98 122 80 118C62 122 45 119 37 110Z" fill="#2A466E"/>
+    <path d="M40 109C55 98.5 70 97 80 100C90 97 105 98.5 120 109" stroke="#F5A623" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Newborn's round warm face (completely unobstructed) -->
+    <circle cx="80" cy="75" r="28" fill="url(#kmc2Face)"/>
+    <!-- Gentle rosy warmth on cheeks -->
+    <ellipse cx="64.5" cy="80.5" rx="5.5" ry="3.2" fill="#FF6B6B" fill-opacity="0.22"/>
+    <ellipse cx="95.5" cy="80.5" rx="5.5" ry="3.2" fill="#FF6B6B" fill-opacity="0.22"/>
+
+    <!-- Cozy hand-knitted winter topi (cap) snugly covering head & ears -->
+    <!-- Soft pom-pom on top -->
+    <circle cx="80" cy="24" r="7.5" fill="#FFCA58"/>
+    <circle cx="80" cy="24" r="7.5" stroke="#FFF2CC" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="2 2"/>
+    <!-- Dome of knitted cap -->
+    <path d="M47 68C47 44 61 28 80 28C99 28 113 44 113 68C105 60 93 56 80 56C67 56 55 60 47 68Z" fill="url(#kmc2Cap)"/>
+    <!-- Vertical knit ribs on cap -->
+    <path d="M64 33C59 42 57 52 57 60" stroke="#9B5808" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M74 29C72 39 71.5 48 72 56" stroke="#9B5808" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M86 29C88 39 88.5 48 88 56" stroke="#9B5808" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M96 33C101 42 103 52 103 60" stroke="#9B5808" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Folded warm ear-covering cuff -->
+    <path d="M44 69C44 61 59 54 80 54C101 54 116 61 116 69C116 74.5 111 77.5 107.5 76.5C105 66 94 61 80 61C66 61 55 66 52.5 76.5C49 77.5 44 74.5 44 69Z" fill="#FFD36E"/>
+    <path d="M49 67C58 60.5 68.5 58 80 58C91.5 58 102 60.5 111 67" stroke="#A65E0A" stroke-opacity="0.4" stroke-width="1.3" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>
+
+    <!-- Peaceful sleeping eyes, tiny button nose, serene mouth -->
+    <path d="M64.5 74.5C66.8 76.8 70.6 76.8 73 74.5" stroke="#3B2116" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M87 74.5C89.4 76.8 93.2 76.8 95.5 74.5" stroke="#3B2116" stroke-width="1.7" stroke-linecap="round"/>
+    <path d="M78.6 80.5C79.5 81.4 80.5 81.4 81.4 80.5" stroke="#7A442B" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M75.5 87.2C78 89.2 82 89.2 84.5 87.2" stroke="#6E3B25" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Subtle clear-airway indicator ring around nose & mouth (teaches "मुँह और नाक खुली रखें") -->
+    <circle cx="80" cy="83.5" r="15" fill="url(#kmc2BreathHalo)"/>
+    <circle cx="80" cy="83.5" r="14.5" stroke="#7CD4FD" stroke-opacity="0.42" stroke-width="1.1" stroke-dasharray="2.5 3.5"/>
+    <!-- Gentle airy breath curls rising to the right -->
+    <path d="M101 82C105 80 107.5 81.5 111 79.5" stroke="#7CD4FD" stroke-opacity="0.72" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M102.5 88.5C106.5 87 109.5 88.2 113 86.2" stroke="#7CD4FD" stroke-opacity="0.52" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Subtle frame edge -->
+    <rect x="4.5" y="4.5" width="151" height="151" rx="21.5" stroke="#F5A623" stroke-opacity="0.16" stroke-width="1"/>
+  </g>
+</svg>

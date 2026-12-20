@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 108" width="390" height="108" preserveAspectRatio="none" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="refSheenRight" cx="84%" cy="38%" r="54%">
+      <stop offset="0%" stop-color="#FF4A5B" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#B01222" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#7A0B17" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="refTopRim" x1="0" y1="0" x2="390" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#7CD4FD" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="refDepth" x1="195" y1="0" x2="195" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#070E1A" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+  <rect width="390" height="108" fill="url(#refDepth)"/>
+  <rect width="390" height="108" fill="url(#refSheenRight)"/>
+  <!-- Faint thermal contour arc behind the right-aligned temperature -->
+  <circle cx="332" cy="40" r="46" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+  <circle cx="332" cy="40" r="72" stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1"/>
+  <!-- Hairline top specular edge (Raycast/iOS glass precision) -->
+  <rect width="390" height="1" fill="url(#refTopRim)"/>
+</svg>
