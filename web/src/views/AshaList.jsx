@@ -147,6 +147,7 @@ export default function AshaList() {
           <div className="calm">
             <h1>{(() => {
               const warm = babies.filter((b) => { const x = rowState(b); return x.level === 0 && !x.warn && x.r?.tempC >= 36.5 }).length
+              if (!babies.some((b) => b.latestReading)) return t.waiting
               return warm === babies.length ? t.calm(warm) : t.calmOf(warm, babies.length)
             })()}</h1>
           </div>
