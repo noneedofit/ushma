@@ -58,8 +58,8 @@ export function play({ host, stage, recording, onState }) {
     raf = 0
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016)
     // A phone that can't keep up gives up effects first, then sharpness; never form.
-    if (last && now - last < 250) {
-      slow = lerp(slow, now - last, 0.05)
+    if (last) {
+      slow = lerp(slow, Math.min(now - last, 250), 0.05)
       if (slow > 27 && stage.lower()) slow = 0
     }
     // the story's own waits keep real time, even where frames are slow
@@ -293,7 +293,7 @@ export function play({ host, stage, recording, onState }) {
 
     on(area, 'pointerdown', (e) => {
       if (e.button || grab) return
-      area.setPointerCapture(e.pointerId)
+      try { area.setPointerCapture(e.pointerId) } catch {}
       spin = [0, 0]
       grab = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: e.timeStamp, from: goal, touch: e.pointerType !== 'mouse' }
       grab.timer = setTimeout(() => {
@@ -338,8 +338,11 @@ export function play({ host, stage, recording, onState }) {
       if (way === 'hold') hold(false)
       if (way === 'turn' && e.timeStamp - t > 80) spin = [0, 0]
       if (way === 'story') {
-        const d = y - e.clientY
-        go(Math.round(from) + (Math.abs(d) > 34 ? Math.sign(d) : 0))
+        if (e.type === 'pointercancel') go(Math.round(from))
+        else {
+          const d = y - e.clientY
+          go(Math.round(from) + (Math.abs(d) > 34 ? Math.sign(d) : 0))
+        }
       }
       wake()
     }
@@ -350,7 +353,10 @@ export function play({ host, stage, recording, onState }) {
 
   // ------------------------------------------------------------ the page around it
   const resize = () => {
-    size = [host.clientWidth, host.clientHeight]
+    const w = host.clientWidth
+    const h = host.clientHeight
+    if (!w || !h) return
+    size = [w, h]
     one = size[0] < 900 || size[1] < 500
     host.classList.toggle('one', one)
     stage.resize(size[0], size[1], Math.min(2, devicePixelRatio))
@@ -362,7 +368,13 @@ export function play({ host, stage, recording, onState }) {
     hold(false)
     wake()
   })
-  on(still, 'change', wake)
+  on(still, 'change', () => {
+    if (still.matches && p !== goal) {
+      p = goal
+      v = 0
+    }
+    wake()
+  })
   resize()
 
   return {
@@ -392,7 +404,7 @@ export function play({ host, stage, recording, onState }) {
       wake()
     },
     get state() {
-      return { p, goal, phase, warm, waited, flown, holding, turn, running: !!raf, one, slow }
+      return { p, goal, phase, warm, waited, flown, holding, turn, running: raf > 0, one, slow }
     },
     stop() {
       cancelAnimationFrame(raf)
