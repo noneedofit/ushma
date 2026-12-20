@@ -286,10 +286,13 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   function place() {
     bend.set(pose.open)
     bodyMat.opacity = pose.body
-    body.visible = bed.visible = pose.body > 0.004
+    // The body itself stays hidden: a faceless shape read as a loaf, so the band shows as a worn loop.
+    // It still catches taps for Hold to warm, and its shadow pool stays.
+    body.visible = false
+    bed.visible = pose.body > 0.004
     floor.opacity = 0.34 * pose.body
     under.opacity = 0.8 * pose.body
-    body.castShadow = pose.body > 0.5
+    body.castShadow = false
     warmUniform.value = pose.warm
     // The story's own turn, then whatever the viewer's hand adds
     story.setFromEuler(eul.set(pose.pitch, pose.yaw, pose.roll, 'XYZ'))

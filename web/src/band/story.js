@@ -11,18 +11,18 @@ const mix = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], t)) :
 
 // Four framings for a wide screen and four for a phone held upright.
 // turn: yaw, pitch, roll. at: what the camera looks at (x, y). far: how far back it is.
-const LYING = Math.PI / 2 - 0.05 // on the back, tummy up, the pod's side to the camera
+const LYING = 0 // upright: the band stands as a worn loop, so ऊष्मा reads the right way up
 const WIDE = [
-  { turn: [0.22, 0.3, LYING], at: [-1.9, -0.5], far: 34, band: [0, 0, 0], pod: [-3, 3.9, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.35, -2.6] },
+  { turn: [0.22, 0.3, LYING], at: [-1.9, -0.5], far: 24, band: [0, 0, 0], pod: [-3, 3.9, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.35, -2.6] },
   { turn: [-0.42, 0.4, 0], at: [-1.9, 0], far: 30.5, band: [0.9, -3.2, -4], pod: [-3, 3.9, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.35, -2.6] },
   { turn: [-0.42, 0.4, 0], at: [0, 0], far: 13.8, band: [27, -2.4, -7], pod: [-1.6, 0.12, 3, -0.3, 0.14, 0.02], lid: [4.5, 2.35, -2.6] },
-  { turn: [0.22, 0.24, LYING], at: [-1.9, -2.3], far: 42, band: [0, 0, 0], pod: [-3, 3.9, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.35, -2.6] },
+  { turn: [0.22, 0.24, LYING], at: [-1.9, -2.3], far: 30, band: [0, 0, 0], pod: [-3, 3.9, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.35, -2.6] },
 ]
 const TALL = [
-  { turn: [0.22, 0.3, LYING], at: [0, -2.4], far: 54, band: [0, 0, 0], pod: [-1.7, 5.6, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.5, -0.5] },
+  { turn: [0.22, 0.3, LYING], at: [0, -2.4], far: 40, band: [0, 0, 0], pod: [-1.7, 5.6, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.5, -0.5] },
   { turn: [-0.5, 0.4, 0], at: [0, -1.9], far: 67, band: [-1.7, -2.4, -4], pod: [-2.0, 5.9, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.5, -0.5] },
   { turn: [-0.5, 0.4, 0], at: [0, 0], far: 29.5, band: [24, -2, -6], pod: [-1.0, 3.9, 3, -0.12, 0.3, -1.5], lid: [4.5, 2.5, -0.5] },
-  { turn: [0.22, 0.24, LYING], at: [0, -5.4], far: 62, band: [0, 0, 0], pod: [-1.7, 5.6, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.5, -0.5] },
+  { turn: [0.22, 0.24, LYING], at: [0, -5.4], far: 46, band: [0, 0, 0], pod: [-1.7, 5.6, 4, 0.08, 0.22, 0.07], lid: [4.5, 2.5, -0.5] },
 ]
 
 export const CYCLE = 4.6 // one pulse, from skin to radio, in seconds
