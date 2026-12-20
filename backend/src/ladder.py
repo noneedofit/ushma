@@ -78,12 +78,9 @@ def decide(readings, alerts, cold_night, at, rules=REAL):
 
 
 def _below(readings, limit, level, confirm):
-    """Needs `confirm` readings in a row, so one bad reading can't raise an alarm.
-
-    If there are fewer readings than that in the window, act on what there is.
-    """
+    """Needs `confirm` readings in a row, so one bad reading can't raise an alarm."""
     last = readings[-confirm:]
-    if last and all(r.temp < limit for r in last):
+    if len(last) == confirm and all(r.temp < limit for r in last):
         return Decision(level, f"Below {limit:.1f}°C", last[-1].temp)
     return None
 
