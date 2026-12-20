@@ -3,7 +3,7 @@ import { ackAlerts, listBabies, levelOf } from '../data/api'
 import { useT, hhmm } from '../i18n'
 import { locBaby, locWord } from '../names'
 import Ladder from './Filament'
-import { tempLevel, visitOf } from './level'
+import { newestOpen, readItem, readJson, tempLevel, visitOf, writeItem } from './level'
 
 const LEVELS = ['coach', 'asha', 'referral']
 const STALE_MIN = 15
@@ -32,22 +32,38 @@ export default function AshaList() {
   let [babies, setBabies] = useState(null)
   const [swap, setSwap] = useState(false)
   const [down, setDown] = useState(false)
+  const [ackErr, setAckErr] = useState(false)
   // The ASHA sees her own babies; the block nurse (ANM) can widen to every ASHA.
-  const [scope, setScope] = useState(() => localStorage.ushmaScope || 'mine')
-  useEffect(() => { localStorage.ushmaScope = scope }, [scope])
+  const [scope, setScope] = useState(() => readItem('ushmaScope', 'mine'))
+  useEffect(() => { writeItem('ushmaScope', scope) }, [scope])
   const rows = useRef({})
   const tops = useRef({})
+  const reqId = useRef(0)
 
-  const load = async () => {
+  const load = async (isAlive = () => true) => {
+    const id = ++reqId.current
     const list = (await listBabies()).sort(order)
-    setBabies(list)
+    if (isAlive() && id === reqId.current) {
+      setBabies(list)
+      setDown(false)
+    }
+    return id === reqId.current
   }
 
   useEffect(() => {
-    const run = () => load().then(() => setDown(false), () => setDown(true))
+    let alive = true
+    const run = () => {
+      const started = reqId.current + 1
+      load(() => alive).catch(() => {
+        if (alive && reqId.current === started) setDown(true)
+      })
+    }
     run()
     const iv = setInterval(run, 3000)
-    return () => clearInterval(iv)
+    return () => {
+      alive = false
+      clearInterval(iv)
+    }
   }, [])
 
   // FLIP: a row that moves glides instead of jumping. Runs only when the data changes.
@@ -82,26 +98,32 @@ export default function AshaList() {
   const cold = babies.filter((b) => b.coldNight)
   const coldLine = [...new Map([...cold].sort((a, b) => a.minTempC - b.minTempC).map((b) => [b.district, `${b.district} ${Number(b.minTempC).toFixed(1)}°`])).values()].join(', ')
 
+  const heroTop = hero && newestOpen(hero.openAlerts)
   const onVisit = async () => {
-    const top = hero.openAlerts[0]
-    const at = new Date().toISOString()
-    localStorage[`ushma.notes.${hero.babyId}`] = JSON.stringify({
-      ...JSON.parse(localStorage[`ushma.notes.${hero.babyId}`] || '{}'),
-      visitAt: at,
-    })
-    await ackAlerts(hero.babyId, top.ts)
-    await load()
+    if (!heroTop) return
+    setAckErr(false)
+    try {
+      await ackAlerts(hero.babyId, heroTop.ts)
+      const key = `ushma.notes.${hero.babyId}`
+      writeItem(key, JSON.stringify({ ...readJson(key, {}), visitAt: new Date().toISOString() }))
+      await load()
+    } catch {
+      setAckErr(true)
+    }
   }
 
   const vr = hero && hero.latestReading
+  const vrOff = vr && vr.contact === false
+  const sr = second && second.latestReading
+  const srOff = sr && sr.contact === false
 
   return (
     <section className="list">
       <div className={`sky ${skyOf(heroLevel)}`}>
         {me && (
           <div className="scope" role="tablist">
-            <button className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}>{locWord(me, lang)}</button>
-            <button className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')}>{t.allAsha}</button>
+            <button role="tab" aria-selected={scope === 'mine'} className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}>{locWord(me, lang)}</button>
+            <button role="tab" aria-selected={scope === 'all'} className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')}>{t.allAsha}</button>
           </div>
         )}
         {down && <p className="sky-warn">{t.offline}</p>}
@@ -113,12 +135,14 @@ export default function AshaList() {
               <div>
                 <h1>{hero.name}</h1>
                 <p className="sky-meta">{t.meta(hero)}</p>
-                <p className="sky-meta">{t.alertAt(hhmm(hero.openAlerts[0].ts))}</p>
+                {heroTop && <p className="sky-meta">{t.alertAt(hhmm(heroTop.ts))}</p>}
               </div>
               <div className="hero-temp">
-                <span>{vr.tempC.toFixed(1)}°</span>
+                <span>{vr && !vrOff ? `${vr.tempC.toFixed(1)}°` : '–'}</span>
               </div>
             </a>
+            {vrOff && <p className="sky-warn">{t.probeOffLong}</p>}
+            {ackErr && <p className="sky-warn">{t.offline}</p>}
             <Ladder level={heroLevel} />
             <button className="cta" onClick={onVisit}>
               {t.visit}
@@ -126,9 +150,9 @@ export default function AshaList() {
             {second && (
               <button className="second" onClick={() => setSwap((s) => !s)}>
                 <span>
-                  <b>{second.name}</b> {t.meta(second)}
+                  <b>{second.name}</b> {t.meta(second)}{srOff ? ` · ${t.probeOff}` : ''}
                 </span>
-                <span className="t">{second.latestReading.tempC.toFixed(1)}°</span>
+                <span className="t">{sr && !srOff ? `${sr.tempC.toFixed(1)}°` : '–'}</span>
               </button>
             )}
           </div>
@@ -140,7 +164,7 @@ export default function AshaList() {
               <p className="visiting">{t.visitingSince(hhmm(visitOf(visited.babyId)))}</p>
             </div>
             <div className="hero-temp">
-              <span>{visited.latestReading.tempC.toFixed(1)}°</span>
+              <span>{visited.latestReading && visited.latestReading.contact !== false ? `${visited.latestReading.tempC.toFixed(1)}°` : '–'}</span>
             </div>
           </a>
         ) : (
@@ -157,15 +181,16 @@ export default function AshaList() {
       <ol className="sheet">
         {rest.map((b) => {
           const s = rowState(b)
+          const topOpen = s.level === 1 ? newestOpen(b.openAlerts) : null
           const note =
-            s.level === 1
-              ? { c: 'genda', x: t.coachedAt(hhmm(b.openAlerts[0].ts)) }
+            s.probeOff
+              ? { c: 'alarm', x: topOpen ? `${t.probeOff} · ${t.coachedAt(hhmm(topOpen.ts))}` : t.probeOff }
               : !s.r
                 ? { c: 'muted', x: t.noReading }
-                : s.probeOff
-                  ? { c: 'alarm', x: t.probeOff }
-                  : s.stale
-                    ? { c: 'muted', x: t.stale(s.mins) }
+                : s.stale
+                  ? { c: 'muted', x: t.stale(s.mins) }
+                  : topOpen
+                    ? { c: 'genda', x: t.coachedAt(hhmm(topOpen.ts)) }
                     : null
           return (
             <li key={b.babyId} ref={(el) => (rows.current[b.babyId] = el)}>
