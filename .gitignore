@@ -1,0 +1,13 @@
+.env*
+*.pem
+*.key
+*-certificate.pem.crt
+certs/
+node_modules/
+__pycache__/
+.venv/
+.DS_Store
+.amplify/
+amplify/#current-cloud-backend
+dist/
+build/
