@@ -9,8 +9,7 @@ const PLAN = 2.7
 const TOP = 0.66
 const BOTTOM = 0.54
 const WALL = 0.13
-export const POD_LIFT = 0.72 // seam height above the skin
-export const BOARD_Z = -0.2
+export const POD_LIFT = 0.66 // seam height above the skin
 
 export const podOutline = (f) => (Math.abs(Math.cos(f) / A) ** PLAN + Math.abs(Math.sin(f) / B) ** PLAN) ** (-1 / PLAN)
 // Height of the outer face at rho (0 centre, 1 edge): domed, easing into a slim edge
@@ -115,7 +114,7 @@ export function podGeometry(detail) {
 export const lidHeight = (x, y) => podSkin(Math.hypot(x, y) / podOutline(Math.atan2(y, x))) + arch(x)
 
 // The moulded sleeve where the lead leaves the pod: a soft taper with three shallow rings
-export const SLEEVE = { x: 2.16, end: 2.84, z: arch(2.3) + 0.005 }
+export const SLEEVE = { x: 2.16, end: 2.84, z: arch(2.3) + 0.005, dip: 0.8 }
 export function sleeveGeometry() {
   const p = []
   for (let i = 0; i <= 60; i++) {
@@ -124,16 +123,24 @@ export function sleeveGeometry() {
     const r = lerp(0.27, 0.19, smooth(0, 0.8, t)) + ring
     p.push(new THREE.Vector2(r * Math.sqrt(1 - clamp((t - 0.9) / 0.1) ** 2 * 0.35), t * (SLEEVE.end - SLEEVE.x)))
   }
-  p.push(new THREE.Vector2(0.12, SLEEVE.end - SLEEVE.x))
+  p.push(new THREE.Vector2(0.12, SLEEVE.end - SLEEVE.x), new THREE.Vector2(1e-4, SLEEVE.end - SLEEVE.x))
   const g = new THREE.LatheGeometry(p, 40)
   g.rotateZ(-Math.PI / 2)
   g.scale(1, 1, 0.5)
+  g.translate(SLEEVE.x, 0, SLEEVE.z)
   g.computeVertexNormals()
-  return g.translate(SLEEVE.x, 0, SLEEVE.z)
+  // Worn, it bends down into the sewn channel; out of the pocket, it relaxes straight
+  const worn = g.clone()
+  const at = worn.attributes.position
+  for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) - SLEEVE.dip * ((at.getX(i) - SLEEVE.x) / (SLEEVE.end - SLEEVE.x)) ** 2)
+  worn.computeVertexNormals()
+  g.morphAttributes.position = [at]
+  g.morphAttributes.normal = [worn.attributes.normal]
+  return g
 }
 
 // What seals the probe from behind, and holds the end of its lead
-export const TAIL = [0.92, 0, -0.11]
+export const TAIL = [0.92, 0, -0.075]
 export function probeBack() {
   const p = [[1e-4, -0.2], [0.4, -0.2], [0.5, -0.185], [0.555, -0.15], [0.57, -0.1], [0.565, -0.05]].map(([x, y]) => new THREE.Vector2(x, y))
   const puck = new THREE.LatheGeometry(p, 72)
@@ -143,7 +150,7 @@ export function probeBack() {
   q.push(new THREE.Vector2(0.12, 0.93))
   const neck = new THREE.LatheGeometry(q, 36)
   neck.rotateZ(-Math.PI / 2)
-  neck.scale(1, 1, 0.42)
+  neck.scale(1, 1, 0.33)
   neck.computeVertexNormals()
   neck.translate(0, 0, TAIL[2])
   return [puck, neck]

@@ -5,6 +5,7 @@ import AshaList from './views/AshaList'
 import BabyDetail from './views/BabyDetail'
 import FamilyPage from './views/FamilyPage'
 import Night from './views/Night'
+import Poster from './band/Poster'
 
 const Band = lazy(() => import('./views/Band'))
 
@@ -67,7 +68,7 @@ export default function App() {
   if (view === 'band') {
     return (
       <LangCtx.Provider value={ctx}>
-        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#281438' }} />}>
+        <Suspense fallback={<Poster />}>
           <Band langs={langs} record={id === 'record'} />
         </Suspense>
       </LangCtx.Provider>

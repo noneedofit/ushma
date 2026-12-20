@@ -67,7 +67,7 @@ export class Bend {
     this.data = new Float32Array(N * 4)
     this.tex = new THREE.DataTexture(this.data, N, 1, THREE.RGBAFormat, THREE.FloatType)
     this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter
-    this.uniforms = { uPath: { value: this.tex }, uPathS: { value: new THREE.Vector3(S0, S1, N) }, uBulge: { value: new THREE.Vector2(0, 0) } }
+    this.uniforms = { uPath: { value: this.tex }, uPathS: { value: new THREE.Vector3(S0, S1, N) }, uBulge: { value: new THREE.Vector2(0, 0) }, uSoft: { value: 0 } }
     this.open = -1
     this.set(0)
   }
@@ -76,6 +76,7 @@ export class Bend {
   set(open) {
     if (Math.abs(open - this.open) < 1e-5) return
     this.open = open
+    this.uniforms.uSoft.value = open
     const i0 = Math.round(-S0 / step)
     const k = (i) => {
       const s = S0 + i * step
@@ -86,7 +87,7 @@ export class Bend {
     const put = (i, x, z, a) => {
       const s = S0 + i * step
       // The flap climbs over the end beneath it by one thickness of cloth.
-      const lift = 0.27 * smooth(S1 - OVERLAP - 2.2, S1 - OVERLAP + 0.15, s) * (1 - smooth(0, 0.35, open))
+      const lift = 0.2 * smooth(S1 - OVERLAP - 2.2, S1 - OVERLAP + 0.15, s) * (1 - smooth(0, 0.35, open))
       d[i * 4] = x + Math.sin(a) * lift
       d[i * 4 + 1] = z + Math.cos(a) * lift
       d[i * 4 + 2] = a
@@ -138,7 +139,11 @@ export function rigidToFlat(x, y, z) {
 }
 
 const HEAD = /* glsl */ `
-uniform sampler2D uPath; uniform vec3 uPathS; uniform vec2 uBulge;
+uniform sampler2D uPath; uniform vec3 uPathS; uniform vec2 uBulge; uniform float uSoft;
+// once it's off the body nothing holds the cloth taut: the free ends wave and sag a little
+float freeEnd(float s){ return uSoft*(smoothstep(5.4,9.,s)+smoothstep(-3.6,-8.,s)); }
+float wave(vec2 p){ return freeEnd(p.x)*(.13*sin(p.x*.85+p.y*.55+.6)+.035*sin(p.x*2.-p.y*1.1)+.02*p.y*sin(p.x*1.3+2.)); }
+float sag(float s){ float q = max(0.,abs(s)-5.)*.1; return -uSoft*.55*q*q; }
 // the cloth lifts as the probe passes underneath it
 float bulge(vec3 p){ vec2 d = vec2(p.x-uBulge.x, p.y); return uBulge.y*exp(-dot(d,d)*1.7)*smoothstep(.1,.2,p.z+.011*p.y*p.y); }
 vec3 pathAt(float s){
@@ -156,10 +161,11 @@ export function bendMaterial(mat, bend, extra) {
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
         { if (uBulge.y > 0.) { float b = bulge(position)*3.4; objectNormal = normalize(objectNormal + vec3(b*(position.x-uBulge.x), b*position.y, 0.)); }
+          { vec2 p = position.xy; float w = wave(p); objectNormal = normalize(objectNormal - objectNormal.z*vec3((wave(p+vec2(.05,0.))-w)*20., (wave(p+vec2(0.,.05))-w)*20., 0.)); }
           float a = pathAt(position.x).z; float c = cos(a), q = sin(a);
           objectNormal = vec3(c*objectNormal.x + q*objectNormal.z, objectNormal.y, -q*objectNormal.x + c*objectNormal.z); }`,
       )
-      .replace('#include <begin_vertex>', `vec3 pb = pathAt(position.x); float pn = position.z + bulge(position); vec3 transformed = vec3(pb.x + sin(pb.z)*pn, position.y, pb.y + cos(pb.z)*pn);`)
+      .replace('#include <begin_vertex>', `vec3 pb = pathAt(position.x); float pn = position.z + bulge(position) + wave(position.xy); vec3 transformed = vec3(pb.x + sin(pb.z)*pn, position.y + sag(position.x), pb.y + cos(pb.z)*pn);`)
     extra?.(sh)
   }
   mat.customProgramCacheKey = () => 'bend' + (extra ? extra.name : '')
@@ -167,16 +173,17 @@ export function bendMaterial(mat, bend, extra) {
 }
 export const bendDepth = (bend) => bendMaterial(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), bend)
 
-// Torso height profile: how far the skin falls in above and below the band's middle.
+// How far the skin falls away above and below the band's middle.
 export const seat = (y) => -0.011 * y * y
+// The body is one short, full curve along y, with the band on its crown. x points out
+// of the baby's front.
+export const HEAD_END = 8.6
+export const FOOT_END = -9.4
+const dome = (y) => (1 - clamp(Math.abs(y) / (y > 0 ? HEAD_END : -FOOT_END)) ** 2.7) ** (1 / 2.5)
 export function bodyPoint(f, y, out) {
   const r = radius(f)
-  const px = r * Math.sin(f)
-  const pz = r * Math.cos(f)
-  const far = Math.max(0, Math.abs(y) - 2.2)
-  // ribs drawing in towards the shoulders above; a round tummy, then hips, below
-  const fall = y > 0 ? 0.048 * far + 0.04 * far * far : 0.048 * far * (1 - smooth(0, 2, far)) - 0.1 * smooth(0, 3, far) + 0.05 * Math.max(0, far - 1.4) ** 2
-  const k = 1 + (seat(clamp(y, -2.2, 2.2)) - fall) / 5.2
-  const belly = y < 0 ? 0.3 * smooth(0, 4.5, far) : 0
-  return out.set(px * k + belly, y, pz * k)
+  const e = clamp(y, -2.2, 2.2)
+  const k = (1 + seat(e) / 5.2) * (dome(y) / dome(e))
+  // the ends settle towards the back, the way a lying body does
+  return out.set(r * Math.sin(f) * k - 2.2 * (1 - Math.min(1, k / (1 + seat(e) / 5.2))), y, r * Math.cos(f) * k)
 }

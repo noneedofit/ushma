@@ -12,7 +12,7 @@ const W = 0.026 // wire radius
 
 // Where things are, seen from outside: x towards the baby's front, y up
 const ESP = { x0: -1.85, x1: 0.05, y0: -0.46, y1: 0.86, antenna: 0.5 }
-const CELL = { x: 1.06, y: 0.3, w: 1.2, h: 1.3, d: 0.3 }
+const CELL = { x: 1.06, y: 0.3, w: 1.2, h: 1.36, d: 0.15 }
 const PIN = {
   'esp:3V3': [-1.1, ESP.y0],
   'esp:4': [-0.65, ESP.y0],
@@ -33,12 +33,12 @@ export const WIRES = [
 ]
 // The lead's three conductors inside the pod, from the sleeve to the probe's pads
 const INSIDE = {
-  black: [[2.16, 0.092], [1.92, 0.02], [1.79, -0.2], [1.71, -0.4]],
+  black: [[2.16, 0.068], [1.92, 0.02], [1.79, -0.2], [1.71, -0.4]],
   yellow: [[2.16, 0], [1.97, -0.1], [1.87, -0.34], [1.74, -0.62]],
-  red: [[2.16, -0.092], [2.02, -0.2], [1.94, -0.46], [1.74, -0.82]],
+  red: [[2.16, -0.068], [2.02, -0.2], [1.94, -0.46], [1.74, -0.82]],
 }
 const END = { black: 'probe:GND', yellow: 'probe:DQ', red: 'probe:VCC' }
-export const COLORS = { red: '#c22a20', black: '#17141a', yellow: '#f2b21b' }
+export const COLORS = { red: '#c22a20', black: '#0b090d', yellow: '#f2b21b' }
 // Anchors for the page's labels, in the pod's frame
 export const ANCHOR = { esp: [-0.66, 0.2, 0.08], resistor: [0.4, -0.9, 0.0] }
 
@@ -52,7 +52,7 @@ export function glow(mat, u) {
       .replace('#include <common>', '#include <common>\nvarying float vT; uniform float uHead; uniform float uGlow;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float d = vT - uHead; float g = d > 0. ? exp(-d*d*60.) : exp(-d*d*5.);
-          totalEmissiveRadiance += vec3(1., .5, .12) * g * uGlow * 1.5 + vec3(1.,.74,.4) * exp(-d*d*90.) * uGlow * 2.6; }`)
+          totalEmissiveRadiance += vec3(1., .42, .07) * g * uGlow * 1.3 + vec3(1.,.62,.2) * exp(-d*d*90.) * uGlow * 1.7; }`)
   }
   mat.customProgramCacheKey = () => 'glow'
   return mat
@@ -352,7 +352,17 @@ export function buildCircuit({ env, high, reach, sleeveZ }) {
   add(ant.g, antMat, 0, 0, 0, false)
 
   // cell beside the module, never under the antenna
-  add(new RoundedBoxGeometry(CELL.w, CELL.h, CELL.d, 8, 0.12), new THREE.MeshPhysicalMaterial({ ...E, color: '#8c8996', metalness: 0.3, roughness: 0.5, envMapIntensity: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.5 }), CELL.x, CELL.y, TOP_Z + CELL.d / 2 + 0.01)
+  // a flat pouch: soft plan corners, pillowed face, and the thin sealed hem it is made with
+  const slab = (w, h, r, d, bevel) => {
+    const s = new THREE.Shape()
+    const x = w / 2 - bevel
+    const y = h / 2 - bevel
+    s.moveTo(-x + r, -y).lineTo(x - r, -y).quadraticCurveTo(x, -y, x, -y + r).lineTo(x, y - r).quadraticCurveTo(x, y, x - r, y).lineTo(-x + r, y).quadraticCurveTo(-x, y, -x, y - r).lineTo(-x, -y + r).quadraticCurveTo(-x, -y, -x + r, -y)
+    return new THREE.ExtrudeGeometry(s, { depth: Math.max(0.001, d - bevel * 2), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 10, curveSegments: 16 }).translate(0, 0, bevel)
+  }
+  const pouch = new THREE.MeshPhysicalMaterial({ ...E, color: '#8d8890', metalness: 0.25, roughness: 0.58, envMapIntensity: 0.6, sheen: 0.2, sheenRoughness: 0.6 })
+  add(slab(CELL.w, CELL.h, 0.2, 0.03, 0.012), pouch, CELL.x, CELL.y, TOP_Z + 0.004)
+  add(slab(CELL.w - 0.12, CELL.h - 0.1, 0.17, CELL.d, 0.068), pouch, CELL.x, CELL.y - 0.02, TOP_Z + 0.012)
   for (const x of [0.86, 1.22]) {
     add(new RoundedBoxGeometry(0.1, 0.17, 0.016, 2, 0.006), tin, x, CELL.y + CELL.h / 2 + 0.05, TOP_Z + 0.02)
     add(solder(0.055), tin, x, CELL.y + CELL.h / 2 + 0.12, TOP_Z + 0.02)
@@ -400,9 +410,9 @@ export function buildCircuit({ env, high, reach, sleeveZ }) {
   return { group, ink, live, u, ua, dataLength: leadLength + data, antLength: ant.length, PIN }
 }
 
-// The three conductors and their clear jacket, redrawn between pod and probe every frame
+// Three wires bonded side by side, and nothing else, redrawn between pod and probe every frame
 export class Lead {
-  constructor(circuit, env) {
+  constructor(circuit) {
     this.n = 40
     this.group = new THREE.Group()
     const tubeIndex = (sides) => {
@@ -416,10 +426,9 @@ export class Lead {
       return idx
     }
     this.parts = [
-      { sides: 8, off: 0.092, rx: 0.03, ry: 0.03, mat: circuit.ink.black },
-      { sides: 8, off: 0, rx: 0.03, ry: 0.03, mat: circuit.live },
-      { sides: 8, off: -0.092, rx: 0.03, ry: 0.03, mat: circuit.ink.red },
-      { sides: 20, off: 0, rx: 0.165, ry: 0.066, mat: new THREE.MeshPhysicalMaterial({ envMap: env, color: '#e9d9ea', transparent: true, opacity: 0.26, roughness: 0.18, envMapIntensity: 2.4, specularIntensity: 1, depthWrite: false }), jacket: true },
+      { sides: 8, off: 0.068, rx: 0.035, ry: 0.035, mat: circuit.ink.black },
+      { sides: 8, off: 0, rx: 0.035, ry: 0.035, mat: circuit.live },
+      { sides: 8, off: -0.068, rx: 0.035, ry: 0.035, mat: circuit.ink.red },
     ].map((p) => {
       const g = new THREE.BufferGeometry()
       const c = (this.n + 1) * p.sides
@@ -427,8 +436,7 @@ export class Lead {
       g.setIndex(tubeIndex(p.sides))
       const mesh = new THREE.Mesh(g, p.mat)
       mesh.frustumCulled = false
-      mesh.castShadow = mesh.receiveShadow = !p.jacket
-      if (p.jacket) mesh.renderOrder = 4
+      mesh.castShadow = mesh.receiveShadow = true
       this.group.add(mesh)
       return { ...p, g }
     })

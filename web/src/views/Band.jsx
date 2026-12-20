@@ -1,9 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useT } from '../i18n'
+import { WOKWI_URL } from '../band/config'
+import { play } from '../band/play'
+import Poster from '../band/Poster'
 import { createStage } from '../band/stage'
+import { TEXT } from '../band/text'
+import Village from '../band/Village'
 import './band.css'
 
 // A breath of noise over the night, so the soft gradient never shows steps
-const noise = () => {
+function noise() {
   const c = document.createElement('canvas')
   c.width = c.height = 160
   const g = c.getContext('2d')
@@ -16,26 +22,123 @@ const noise = () => {
   return `url(${c.toDataURL()})`
 }
 
-export default function Band() {
+export default function Band({ langs, record }) {
+  const { lang } = useT()
+  const t = TEXT[lang]
   const host = useRef(null)
+  const area = useRef(null)
+  const player = useRef(null)
+  const [s, setS] = useState({ moment: 0, phase: 'idle', part: 'all' })
+  const [flat, setFlat] = useState(false) // no 3D here: the still picture stays
+
   useEffect(() => {
     let stage
     let dead = false
+    const el = host.current
     const canvas = document.createElement('canvas')
-    host.current.append(canvas)
-    host.current.style.setProperty('--grain', noise())
-    createStage(canvas).then((s) => {
-      if (dead) return s.dispose()
-      stage = s
-      s.resize(innerWidth, innerHeight, devicePixelRatio)
-      s.render()
-      window.__band = s
-    })
+    area.current.append(canvas)
+    el.style.setProperty('--grain', noise())
+    const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 700
+    const fail = () => {
+      if (dead) return
+      el.classList.remove('ready')
+      player.current?.stop()
+      player.current = null
+      setFlat(true)
+    }
+    canvas.addEventListener('webglcontextlost', fail)
+    createStage(canvas, { high: !phone, dead: () => dead })
+      .then((made) => {
+        if (!made) return
+        if (dead) return made.dispose()
+        stage = made
+        player.current = play({ host: el, stage, recording: record, onState: setS })
+        if (import.meta.env.DEV) window.__band = { stage, player: player.current }
+        requestAnimationFrame(() => requestAnimationFrame(() => !dead && el.classList.add('ready')))
+      })
+      .catch(fail)
     return () => {
       dead = true
+      player.current?.stop()
+      player.current = null
+      el.classList.remove('ready')
       stage?.dispose()
       canvas.remove()
     }
-  }, [])
-  return <div className="band" ref={host} />
+  }, [record])
+
+  // Without 3D the words still turn, over the still picture
+  const go = (i) => (player.current ? player.current.go(i) : setS((was) => ({ ...was, moment: i })))
+  const { moment, phase, part, holding } = s
+  const ended = phase === 'warmed' || phase === 'told'
+  const line = [t.whole, t.layers, null, ended ? (phase === 'told' ? t.still : t.warmed) : t.cooling][moment]
+  const working = moment === 3 && phase !== 'idle'
+
+  return (
+    <div className={`band ${record ? 'record' : ''}`} ref={host}>
+      <div className="poster"><Poster /></div>
+      <Village />
+      <div className="stage" ref={area} role="img" aria-label={t.stage} />
+      <svg className="lines" aria-hidden="true">
+        {['esp', 'resistor', 'probe'].map((k) => <line key={k} className={k} style={{ opacity: 0 }} />)}
+      </svg>
+      {!record && (
+        <header>
+          <a className="brand" href="#/" lang="hi">ऊष्मा</a>
+          {langs}
+        </header>
+      )}
+
+      {['esp', 'probe', 'resistor'].map((k) => (
+        <p key={k} className={`label ${k} ${WOKWI_URL ? 'up' : ''}`} hidden={record} aria-hidden={moment !== 2 || (part !== 'all' && part !== k)}>
+          <b>{t[k][0]}<i>:</i></b> {t[k][1]}
+        </p>
+      ))}
+
+      {!record && (
+        <main>
+          <div aria-live="polite">
+            {line && (moment < 3 || working) && <h1 className="say" key={line}>{line}</h1>}
+          </div>
+          {working && (
+            <div className="do">
+              {!ended && (phase === 'cold' || holding) && (
+                <button
+                  className="hold"
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                    player.current?.hold(true)
+                  }}
+                  onPointerUp={() => player.current?.hold(false)}
+                  onPointerCancel={() => player.current?.hold(false)}
+                  onKeyDown={(e) => e.key === 'Enter' && player.current?.hold(true)}
+                  onKeyUp={(e) => e.key === 'Enter' && player.current?.hold(false)}
+                  onContextMenu={(e) => e.preventDefault()}
+                >
+                  {t.hold}
+                </button>
+              )}
+              {ended && <button onClick={() => player.current?.again()}>{t.again}</button>}
+              {ended && <a href="#/night">{t.night}</a>}
+            </div>
+          )}
+        </main>
+      )}
+
+      {!record && WOKWI_URL && moment === 2 && (
+        <a className="run" href={WOKWI_URL} target="_blank" rel="noopener noreferrer">{t.run}</a>
+      )}
+
+      <footer>
+        {!record && (
+          <nav className="moments" aria-label={t.nav}>
+            {t.moments.map((m, i) => (
+              <button key={i} className={i === moment ? 'on' : ''} aria-current={i === moment ? 'step' : undefined} onClick={() => go(i)}>{m}</button>
+            ))}
+          </nav>
+        )}
+        <p className="concept" data-flat={flat || undefined}>{t.concept}</p>
+      </footer>
+    </div>
+  )
 }

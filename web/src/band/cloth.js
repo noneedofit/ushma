@@ -1,23 +1,22 @@
 // The soft parts: quilted band, pocket, thread and fuzz, all in flat space (see bend.js).
 import * as THREE from 'three'
-import { S0, S1, OVERLAP, clamp, lerp, rigidToFlat, seat, smooth } from './bend'
+import { S0, S1, clamp, lerp, rigidToFlat, seat, smooth } from './bend'
 import { fbm, noise, rng } from './textures'
 import { podOutline, podSkin, POD_LIFT } from './shapes'
 
 const HALF = 2 // half the band's width, cm
 const HEM = 1.63 // where the edge stitching runs
-const THICK = 0.27
+const THICK = 0.19
 const QUILT = 1.64 // diamond size
 export const PROBE_S = 4.35
 const CHANNEL = [2.95, PROBE_S]
-const FLAP = S1 - OVERLAP
 const TILE = 0.86
 
 const gauss = (x, w) => Math.exp(-(x * x) / (w * w))
 
 // 0 on a quilting line, 1 in the middle of a diamond
-const soft = (x) => Math.max(0, Math.sqrt(x * x + 0.006) - 0.0775)
-const quilt = (s, v) => soft(Math.sin((Math.PI * (s + v)) / QUILT)) * soft(Math.sin((Math.PI * (s - v)) / QUILT)) * 1.16
+const soft = (x) => Math.max(0, Math.sqrt(x * x + 0.035) - 0.187)
+const quilt = (s, v) => soft(Math.sin((Math.PI * (s + v)) / QUILT)) * soft(Math.sin((Math.PI * (s - v)) / QUILT)) * 1.45
 // Where the quilting gives way to plain cloth: pocket, lead channel, closure
 function plain(s, v) {
   const pocket = smooth(3.45, 2.75, Math.abs(s - 0.05))
@@ -40,6 +39,17 @@ const endThin = (s) => {
 // The hem pulls in at every stitch, so the edge puckers.
 const pucker = (s, v) => gauss(Math.abs(v) - HEM, 0.3) * (Math.sin(s * 11.6 + 2.4 * noise(s * 1.3, 2)) * 0.5 + noise(s * 6, v > 0 ? 1 : 5) - 0.5)
 
+// Washed cotton never lies quite flat: short creases, pinched on one side, and fewer
+// of them where the cloth is stretched over the body.
+export const wrinkle = (s, v) => {
+  // they run across the band, the way it bends, and come and go
+  const a = noise(s * 2.1 + v * 0.5 + 40, v * 0.3 + 7)
+  const b = noise(s * 3.7 - v * 0.7 + 11, v * 0.45 + 3)
+  const come = smooth(0.4, 0.7, noise(s * 0.9 + 3, v * 0.8 + 20))
+  const ridge = (n, w) => Math.max(0, 1 - Math.abs(n - 0.5) / w) ** 1.6
+  return come * (0.03 * ridge(a, 0.16) + 0.018 * ridge(b, 0.17)) - 0.006
+}
+
 // Height of the outer cloth above the skin (n)
 export function outer(s, v) {
   const w = halfWidth(s)
@@ -48,15 +58,15 @@ export function outer(s, v) {
   const inHem = smooth(HEM, HEM - 0.28, Math.abs(v))
   const p = plain(s, v)
   let h = THICK * (0.5 + 0.5 * round)
-  h += inHem * (1 - p) * (0.125 * quilt(s, v) ** 0.55 - 0.035)
-  h -= 0.055 * gauss(Math.abs(v) - HEM, 0.07) // the thread bites in
+  h += inHem * (1 - p) * (0.085 * quilt(s, v) ** 0.8 - 0.022)
+  h -= 0.036 * gauss(Math.abs(v) - HEM, 0.1) // the thread bites in
   h += 0.02 * smooth(HEM, HEM + 0.15, Math.abs(v)) * round // and the edge rolls up beyond it
-  h += 0.032 * pucker(s, v) * round
+  h += 0.03 * pucker(s, v) * round + wrinkle(s, v) * (1 - 0.45 * p) * round
   // the lead's channel, a soft ridge between two rows of stitches
   const on = smooth(CHANNEL[0] - 0.5, CHANNEL[0] + 0.1, s) * smooth(CHANNEL[1] + 0.5, CHANNEL[1] - 0.2, s)
-  h += on * (0.085 * gauss(v, 0.17) - 0.03 * gauss(Math.abs(v) - 0.36, 0.07))
+  h += on * (0.15 * gauss(v, 0.27) - 0.02 * gauss(Math.abs(v) - 0.36, 0.07))
   const d = Math.hypot(s - PROBE_S, v)
-  h += 0.07 * smooth(0.75, 0.3, d) - 0.035 * gauss(d - 0.86, 0.07)
+  h += 0.1 * smooth(0.86, 0.42, d) - 0.025 * gauss(d - 0.86, 0.09)
   // closure: a stitched rectangle holds the hidden fastening
   h -= 0.03 * gauss(s - (S1 - 1.02), 0.06) * inHem
   // creases: long soft folds, stronger where the band bends most and at the overlap
@@ -76,15 +86,15 @@ export function inner(s, v) {
   let h = 0.03 - 0.03 * inHem * (1 - p) * quilt(s, v) ** 0.5 + 0.035 * gauss(Math.abs(v) - HEM, 0.07)
   h += 0.03 * gauss(d - 0.98, 0.07) - 0.07 * gauss(d - 0.74, 0.13) + 0.02 * smooth(0.6, 0.5, d)
   h += 0.02 * gauss(s - (S1 - 1.02), 0.06) * inHem
-  h += 0.03 * (fbm(s * 1.4, v * 0.8 + 30) - 0.5) + 0.018 * pucker(s + 3, v)
+  h += 0.05 * (fbm(s * 1.4, v * 0.8 + 30) - 0.5) + 0.02 * pucker(s + 3, v) - 0.6 * wrinkle(s + 13, v) * smooth(0.95, 1.3, d)
   return lerp(THICK * 0.46, h, (1 - e ** 8) ** 0.5 * endThin(s))
 }
 const shadeOuter = (s, v) => {
   const inHem = smooth(HEM, HEM - 0.2, Math.abs(v))
   const p = plain(s, v)
-  let a = lerp(1, 0.66 + 0.34 * quilt(s, v) ** 0.3, inHem * (1 - p))
-  a *= 1 - 0.26 * gauss(Math.abs(v) - HEM, 0.09)
-  return a * (0.955 + 0.09 * fbm(s * 0.7, v * 0.7 + 5))
+  let a = lerp(1, 0.84 + 0.16 * quilt(s, v) ** 0.4, inHem * (1 - p))
+  a *= 1 - 0.18 * gauss(Math.abs(v) - HEM, 0.1)
+  return a * (0.93 + 0.13 * fbm(s * 0.7, v * 0.7 + 5))
 }
 
 export function bandGeometry(detail) {
@@ -111,7 +121,7 @@ export function bandGeometry(detail) {
       const a = out ? shadeOuter(s, v) : 0.93 * (1 - 0.18 * gauss(Math.abs(v) - HEM, 0.09))
       col[k] = a
       col[k + 1] = a * lerp(0.965, 1, a)
-      col[k + 2] = a * lerp(0.9, 1, a)
+      col[k + 2] = a * lerp(0.93, 1, a)
       uv[(i * ring + j) * 2] = s / TILE
       uv[(i * ring + j) * 2 + 1] = (v + (noise(s * 0.6, 3) - 0.5) * 0.12) / TILE
     }
@@ -190,7 +200,7 @@ export function pocketGeometry(detail) {
       const arc = f * 2.1
       uv.push((arc * 1.05) / TILE, (q * L) / TILE)
       const a = (0.6 + 0.4 * smooth(0, 0.2, q)) * (1 - 0.2 * gauss(q - most + 0.24, 0.04)) * (0.96 + 0.08 * noise(f * 3, q * 3))
-      col.push(a, a * lerp(0.965, 1, a), a * lerp(0.9, 1, a))
+      col.push(a, a * lerp(0.965, 1, a), a * lerp(0.93, 1, a))
       if (j === nq) rim.push(p.clone())
     }
   }
@@ -236,16 +246,16 @@ function stitches(lines, sides) {
   for (const { curve, len, gap, rad } of lines) {
     const L = curve.getLength()
     for (let d = gap / 2; d + len < L; ) {
-      const l = len * (0.86 + r() * 0.26)
+      const l = len * (0.82 + r() * 0.34)
       curve.getPointAt(clamp(d / L), A)
       curve.getPointAt(clamp((d + l) / L), B)
       t.subVectors(B, A).normalize()
       b.crossVectors(up, t).normalize()
       n.crossVectors(t, b)
-      const skew = (r() - 0.5) * 0.2 * l
+      const skew = (r() - 0.5) * 0.24 * l
       A.addScaledVector(b, skew)
       B.addScaledVector(b, -skew)
-      const rr = rad * (0.9 + r() * 0.2)
+      const rr = rad * (0.82 + r() * 0.3)
       const base = pos.length / 3
       for (let i = 0; i <= K; i++) {
         const q = i / K
@@ -271,7 +281,7 @@ function stitches(lines, sides) {
           const q = base + i * sides + ((j + 1) % sides)
           idx.push(p, q, p + sides, q, q + sides, p + sides)
         }
-      d += l + gap * (0.8 + r() * 0.4)
+      d += l + gap * (0.75 + r() * 0.55)
     }
   }
   const g = new THREE.BufferGeometry()
@@ -347,12 +357,12 @@ export function fuzzGeometry(count) {
   const wide = new THREE.Vector3()
   for (let k = 0; k < count; k++) {
     const s = lerp(S0 + 0.1, S1 - 0.1, r())
-    const edge = r() < 0.5
+    const edge = r() < 0.82
     const w = halfWidth(s)
     const v = edge ? (r() < 0.5 ? -1 : 1) * w * (0.955 + 0.045 * r()) : lerp(-w, w, r())
     if (Math.abs(s) < 2.5 && Math.abs(v) < 1.75) continue
     const n = outer(s, v) + seat(v)
-    const len = 0.035 + 0.085 * r() ** 2.2
+    const len = (edge ? 0.035 : 0.02) + (edge ? 0.1 : 0.035) * r() ** 2.4
     along.set((r() - 0.5) * 1.8, edge ? Math.sign(v) * (0.5 + r()) : (r() - 0.5) * 1.8, 0.35 + r() * 0.9).normalize()
     wide.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(along).normalize()
     const curl = (r() - 0.5) * 0.9
@@ -375,5 +385,3 @@ export function fuzzGeometry(count) {
   g.normalizeNormals()
   return g
 }
-
-export const HIDE = FLAP
