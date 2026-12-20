@@ -104,9 +104,11 @@ export default function Night({ onPhone, langs }) {
     }, 60)
     return () => {
       clearInterval(up)
+      let ticks = 0
       const down = setInterval(() => {
+        ticks += 1
         a.volume = Math.max(0, a.volume - 0.03)
-        if (a.volume === 0) {
+        if (a.volume === 0 || ticks >= 18) {
           a.pause()
           clearInterval(down)
         }
