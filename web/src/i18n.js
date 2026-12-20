@@ -6,7 +6,7 @@ export const STR = {
   en: {
     brand: 'Ushma',
     tonight: 'Newborns tonight',
-    calm: (n) => `All ${n} babies warm`,
+    calm: (n) => (n === 2 ? 'Both babies warm' : `All ${n} babies warm`),
     calmOf: (w, n) => `${w} of ${n} babies warm`,
     coldLine: (l) => `Cold night: ${l}`,
     coachedAt: (t) => `Coached ${t}`,
@@ -78,7 +78,7 @@ export const STR = {
   hi: {
     brand: 'ऊष्मा',
     tonight: 'आज रात के शिशु',
-    calm: (n) => `सभी ${n} शिशु गरम हैं`,
+    calm: (n) => (n === 2 ? 'दोनों शिशु गरम हैं' : `सभी ${n} शिशु गरम हैं`),
     calmOf: (w, n) => `${n} में से ${w} शिशु गरम हैं`,
     coldLine: (l) => `ठंडी रात: ${l}`,
     coachedAt: (t) => `सलाह ${t}`,
