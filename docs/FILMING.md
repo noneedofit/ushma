@@ -20,7 +20,7 @@ The team films the clips below; PC3 edits them into one video under 3 minutes, f
 | 4 | The escalation | screen recording | Tap Cool B01 and keep recording until Aarohi's screen turns red (about 25 s). Do not touch anything while it runs. | 30 s |
 | 5 | Baby page | screen recording | Tap Aarohi, scroll slowly through the chart and the log, tap Visiting now. | 20 s |
 | 6 | Family page | screen recording | Open the family link, switch to हिन्दी, tap Listen in Hindi and let it play. | 15 s |
-| 7 | Real AWS | phone + second phone | The demo phone receiving the real Hindi SMS from SNS, filmed by a second phone. Show the SMS text clearly. | 10 s |
+| 7 | Real AWS | phone + second phone | The demo phone receiving the Hindi alert email from Amazon SNS as a notification, filmed by a second phone. Show the Hindi text and the family-page link. Do not call it an SMS. | 10 s |
 | 8 | Hardware | PC1 | ESP32 with the probe, wiring visible, reading going in. | 10 s |
 | 9 | Team | everyone | Short closing line, all of you in frame. | 5–10 s |
 

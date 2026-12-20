@@ -14,9 +14,9 @@ India already has roughly **10 lakh (~1 million) ASHA workers** visiting newborn
 
 USHMA (ऊष्मा, "warmth") takes the temperature reading out of the room and pairs it with the district's overnight cold-wave forecast. It runs a three-step escalation ladder:
 
-1. **Coach (`coach`):** A drop of 0.3°C or more over 3 readings (or over 2 readings, or two readings below 36.5°C, on a cold night of 8.0°C or below) sends a plain Hindi SMS via SNS for immediate skin-to-skin care, cap and blanket, and breastfeeding, with a link to the family page (`https://main.d1h52l5n9hml5m.amplifyapp.com/#/family/<babyId>`) where the matching Polly Hindi coaching MP3 plays from S3.
+1. **Coach (`coach`):** A drop of 0.3°C or more over 3 readings (or over 2 readings, or two readings below 36.5°C, on a cold night of 8.0°C or below) sends a plain Hindi alert via SNS for immediate skin-to-skin care, cap and blanket, and breastfeeding, with a link to the family page (`https://main.d1h52l5n9hml5m.amplifyapp.com/#/family/<babyId>`) where the matching Polly Hindi coaching MP3 plays from S3.
 2. **ASHA alert (`asha`):** Two readings below 36.0°C, or no warming within 30 minutes of coaching (15 minutes on a cold night)—including if the sensor goes quiet—texts both the family and the ASHA worker and moves the baby to the top of the dashboard.
-3. **Referral (`referral`):** Two readings below 35.0°C send urgent Hindi referral SMS instructions (call 108) to both family and ASHA, shifting the dashboard to crimson alongside a pre-filled bilingual referral slip.
+3. **Referral (`referral`):** Two readings below 35.0°C send urgent Hindi referral instructions (call 108) to both family and ASHA, shifting the dashboard to crimson alongside a pre-filled bilingual referral slip.
 
 Readings where the probe is off the skin (`contact: false`, outside 30–42°C) are flagged separately without raising false alarms.
 
@@ -29,7 +29,7 @@ Readings where the probe is off the skin (`contact: false`, outside 30–42°C) 
 - **Amazon DynamoDB:** Four on-demand tables (`ushma-babies`, `ushma-readings` with DynamoDB Streams, `ushma-alerts`, `ushma-nights`). Inserts into `ushma-readings` trigger `ushma-alerts`.
 - **Amazon EventBridge:** Runs `ushma-nightly-forecast` at 17:00 IST daily and `ushma-alert-sweep` every 5 minutes to catch quiet sensors and timeouts.
 - **Amazon Polly & Amazon S3:** On its 5-minute sweep, `ushma-alerts` calls `Polly:SynthesizeSpeech` with neural voice `Kajal` (`hi-IN`) on fixed WHO/NHM Hindi scripts and uploads the resulting generic MP3s to `ushma-audio-<account>` for public read with CORS.
-- **Amazon SNS:** Sends transactional Hindi SMS to verified family and ASHA phone numbers.
+- **Amazon SNS:** Delivers Hindi alerts with the family-page link. In this demo they arrive by SNS email; SMS is built but waiting on AWS account activation.
 - **Amazon API Gateway, AWS SAM & AWS Amplify:** `backend/template.yaml` deploys the HTTP API (`GET /babies`, `GET /babies/{id}`, `POST /alerts/{babyId}/{ts}/ack`), Lambdas, tables, schedules, and S3 bucket via **AWS SAM** with least-privilege **IAM** policies and **CloudWatch** logs; `device/infra/setup_iot.py` provisions IoT Core and `ushma-ingest-readings`; **AWS Amplify** builds and hosts the React + Vite app from `web/` via `amplify.yml`.
 
 ## Design and Usability

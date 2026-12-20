@@ -2,9 +2,9 @@
 
 Newborn warmth monitoring and escalation between ASHA home visits, built on AWS for the WeMakeDevs × AWS Builder Center Winter Hacks hackathon.
 
-USHMA connects a newborn skin-temperature sensor and nightly district cold-wave forecasts to the family (via plain Hindi SMS linking to a Hindi voice-guided web page) and to the local ASHA worker (via SMS and a phone-first dashboard), so skin-to-skin care starts early and escalation happens before hypothermia becomes life-threatening.
+USHMA connects a newborn skin-temperature sensor and nightly district cold-wave forecasts to the family (via Hindi alerts through Amazon SNS linking to a Hindi voice-guided web page) and to the local ASHA worker (via SMS and a phone-first dashboard), so skin-to-skin care starts early and escalation happens before hypothermia becomes life-threatening.
 
-> **Prototype notice & Real vs. Simulated:** USHMA is a hackathon prototype, not a medical device. **Live preview:** [main.d1h52l5n9hml5m.amplifyapp.com](https://main.d1h52l5n9hml5m.amplifyapp.com) runs on AWS Amplify in in-browser demo mode (`Demo data` / `Cool B01` + browser Hindi speech fallback) when `VITE_API_URL` is unset. **Real code in this repo:** ESP32 + DS18B20 firmware (bench-tested in water), 15-baby Python simulator, AWS IoT Core provisioning, SAM backend on `main` (4 Lambdas, 4 DynamoDB tables, EventBridge, Open-Meteo, SNS Hindi SMS, Polly `Kajal` → S3, HTTP API), and 55 `pytest`/`moto` unit tests. **Simulated:** all 15 babies are fictional, and automated IVR voice calls are not built yet.
+> **Prototype notice & Real vs. Simulated:** USHMA is a hackathon prototype, not a medical device. **Live preview:** [main.d1h52l5n9hml5m.amplifyapp.com](https://main.d1h52l5n9hml5m.amplifyapp.com) runs on AWS Amplify in in-browser demo mode (`Demo data` / `Cool B01` + browser Hindi speech fallback) when `VITE_API_URL` is unset. **Real code in this repo:** ESP32 + DS18B20 firmware (bench-tested in water), 15-baby Python simulator, AWS IoT Core provisioning, SAM backend on `main` (4 Lambdas, 4 DynamoDB tables, EventBridge, Open-Meteo, SNS Hindi alerts (email live, SMS built and awaiting AWS activation), Polly `Kajal` → S3, HTTP API), and 55 `pytest`/`moto` unit tests. **Simulated:** all 15 babies are fictional, and automated IVR voice calls are not built yet.
 
 ---
 
@@ -48,15 +48,15 @@ flowchart LR
         ALERTS["Lambda\nushma-alerts"]
         POLLY["Amazon Polly\nKajal hi-IN neural"]
         S3[("Amazon S3\nushma-audio-*")]
-        SNS["Amazon SNS\nTransactional Hindi SMS"]
+        SNS["Amazon SNS\nHindi email alerts (SMS built)"]
         APIGW["API Gateway\nHTTP API (ushma-api)"]
         API["Lambda\nushma-api"]
         AMP["AWS Amplify\nReact + Vite Web App"]
     end
 
     OM["Open-Meteo\nHourly Forecast API"]
-    FAM["Family Phone\nHindi SMS + Voice Guide"]
-    ASHA["ASHA Worker\nHindi SMS + Phone Dashboard"]
+    FAM["Family Phone\nHindi alert + Voice Guide"]
+    ASHA["ASHA Worker\nHindi alert + Phone Dashboard"]
 
     ESP -- "MQTT over TLS" --> IOT
     IOT -- "Rule ushma_readings_ingest" --> INGEST
@@ -93,14 +93,14 @@ flowchart LR
 
 | Level | Ordinary night | Cold night (forecast min <= 8.0°C) | Action |
 |---|---|---|---|
-| `coach` | Drops >= 0.3°C over 3+ readings | Drops >= 0.3°C over 2+ readings, or 2 readings < 36.5°C | Plain Hindi SMS to family via SNS (skin-to-skin, cap, blanket, breastfeed) with a link to the family page (`#/family/<babyId>`) where the matching pre-generated Polly Hindi MP3 plays from S3 |
-| `asha` | 2 readings < 36.0°C, or no rise 30 min after `coach` | Same, with 15 min wait | Hindi SMS to family and ASHA worker; baby moves to top of ASHA dashboard |
-| `referral` | 2 readings < 35.0°C | Same | Urgent Hindi referral SMS (call 108) to family and ASHA worker |
+| `coach` | Drops >= 0.3°C over 3+ readings | Drops >= 0.3°C over 2+ readings, or 2 readings < 36.5°C | Plain Hindi alert to family via SNS (skin-to-skin, cap, blanket, breastfeed) with a link to the family page (`#/family/<babyId>`) where the matching pre-generated Polly Hindi MP3 plays from S3 |
+| `asha` | 2 readings < 36.0°C, or no rise 30 min after `coach` | Same, with 15 min wait | Hindi alert to family and ASHA worker; baby moves to top of ASHA dashboard |
+| `referral` | 2 readings < 35.0°C | Same | Urgent Hindi referral alert (call 108) to family and ASHA worker |
 
 - Readings with `contact: false` (probe off skin, outside 30–42°C) are stored for visibility but ignored by the alert ladder.
 - A 5-minute EventBridge sweep catches sensors that go quiet after `coach`, escalating to the ASHA worker after the same wait window.
 - Readings queued offline for more than 60 minutes are stored as history without firing stale alarms.
-- All Hindi SMS and Polly audio scripts are fixed text based on WHO/NHM warm-chain guidance; no LLM generates medical advice.
+- All Hindi alert texts and Polly audio scripts are fixed text based on WHO/NHM warm-chain guidance; no LLM generates medical advice.
 
 ### Why AWS & services used in the code
 
@@ -112,7 +112,7 @@ Newborn cold-wave risk is seasonal and bursty, and infant telemetry belongs in I
 | **AWS Lambda** | `ushma-ingest-readings`, `ushma-forecast`, `ushma-alerts`, `ushma-api` | Validates readings, fetches nightly forecasts, runs the alert ladder, serves the dashboard API |
 | **Amazon DynamoDB** | `ushma-babies`, `ushma-readings` (with Streams), `ushma-alerts`, `ushma-nights` | On-demand storage for baby metadata, time-series readings, alerts, and district cold-night flags |
 | **Amazon EventBridge** | `ushma-nightly-forecast` (17:00 IST), `ushma-alert-sweep` (every 5 min) | Triggers nightly Open-Meteo forecast checks and periodic quiet-sensor sweeps |
-| **Amazon SNS** | Direct transactional SMS (`sns:Publish`) | Delivers Hindi SMS to verified family and ASHA phone numbers |
+| **Amazon SNS** | `sns:Publish` to an email topic, plus direct SMS | Delivers the Hindi alert text and family-page link to subscribed family and ASHA emails today; the SMS path is built and switches on once AWS activates SMS for the account |
 | **Amazon Polly** | Neural voice `Kajal` (`hi-IN`) | Synthesizes fixed WHO/NHM Hindi coaching and referral MP3 clips |
 | **Amazon S3** | `ushma-audio-<account>` | Hosts generic public Hindi MP3 clips with CORS enabled for the family page |
 | **Amazon API Gateway** | HTTP API `ushma-api` (`GET /babies`, `GET /babies/{id}`, `POST /alerts/{babyId}/{ts}/ack`) | Exposes CORS-enabled JSON endpoints to the web app (phone numbers stripped) |
@@ -179,7 +179,7 @@ STREAM=$(aws dynamodb describe-table --region ap-south-1 --table-name ushma-read
 sam deploy --parameter-overrides DemoMode=true ReadingsStreamArn=$STREAM
 ```
 
-Then verify demo phone numbers in the SNS SMS sandbox, load the 15 fictional babies, and prime the audio and forecast:
+Then confirm the demo email subscriptions (each phone taps "Confirm subscription"), load the 15 fictional babies, and prime the audio and forecast:
 
 ```bash
 python3 scripts/load_babies.py --baby B01 --family-phone +91XXXXXXXXXX --asha-phone +91XXXXXXXXXX
@@ -214,7 +214,7 @@ npm run build
 - **Not a medical device:** USHMA is a prototype for demonstration. Any clinical use would require hardware calibration, clinical validation, and CDSCO approval (or integration with an already-approved sensor).
 - **Simulated and bench-tested inputs:** Data is fictional (15 babies across 12 northern Indian districts in `docs/seed.json` and `web/src/data/seed.json`). The ESP32 + DS18B20 probe is demonstrated in warm and cool water, not on a newborn.
 - **Data handling & auth in the prototype:** The prototype HTTP API has no authentication yet (so phone numbers are omitted from all API responses), and ASHA visit notes and danger-sign checkboxes are stored only in browser `localStorage`.
-- **SNS sandbox constraints:** New AWS accounts can only send SMS to verified destination numbers. Non-demo babies use `+910000*` placeholder numbers that are skipped in code.
+- **SMS activation:** AWS holds SMS on new accounts until account verification completes, so the demo delivers the same Hindi alert by SNS email. The SMS code path is built and tested in code. Non-demo babies use `+910000*` placeholder numbers that are skipped in code.
 - **AI tools used:** **Claude** and **Gemini** were used during development to assist with architecture planning, red-teaming, writing and testing code across the three tracks, and drafting documentation. No generative AI model runs in the live clinical guidance path—all family and ASHA messages are fixed WHO/NHM warm-chain scripts.
 
 ## Next steps
