@@ -41,9 +41,12 @@ export default function Band({ langs, record }) {
     const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 700
     const fail = () => {
       if (dead) return
+      dead = true
       el.classList.remove('ready')
       player.current?.stop()
       player.current = null
+      stage?.dispose()
+      stage = null
       setFlat(true)
     }
     canvas.addEventListener('webglcontextlost', fail)
@@ -107,7 +110,8 @@ export default function Band({ langs, record }) {
                 <button
                   className="hold"
                   onPointerDown={(e) => {
-                    e.currentTarget.setPointerCapture(e.pointerId)
+                    if (e.button) return
+                    try { e.currentTarget.setPointerCapture(e.pointerId) } catch {}
                     player.current?.hold(true)
                   }}
                   onPointerUp={() => player.current?.hold(false)}
