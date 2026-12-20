@@ -182,3 +182,6 @@ ol { list-style: none; padding: 0; }
 .legend .k.normal::before { background: color-mix(in srgb, var(--teal) 30%, transparent); }
 .legend .k.stress::before { background: color-mix(in srgb, var(--genda) 30%, transparent); }
 .legend .k.ref::before { height: 0; border-top: 2px dashed var(--rani); }
+.scope { display: flex; gap: 20px; margin: 0 0 10px; font-size: 15px; }
+.scope button { min-height: 44px; color: rgba(255, 255, 255, 0.75); }
+.scope button.on { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }

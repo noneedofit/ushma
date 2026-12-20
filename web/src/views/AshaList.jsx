@@ -28,8 +28,11 @@ export const skyOf = (level) => (level === 3 ? 'rani' : level === 2 ? 'ochre' : 
 
 export default function AshaList() {
   const { t } = useT()
-  const [babies, setBabies] = useState(null)
+  let [babies, setBabies] = useState(null)
   const [swap, setSwap] = useState(false)
+  // The ASHA sees her own babies; the block nurse (ANM) can widen to every ASHA.
+  const [scope, setScope] = useState(() => localStorage.ushmaScope || 'mine')
+  useEffect(() => { localStorage.ushmaScope = scope }, [scope])
   const rows = useRef({})
   const tops = useRef({})
 
@@ -61,6 +64,9 @@ export default function AshaList() {
   })
 
   if (!babies) return <div className="sky jamun loading" />
+  const me = babies.find((b) => b.babyId === 'B01')?.ashaName
+  const all = babies
+  babies = scope === 'mine' && me ? all.filter((b) => b.ashaName === me) : all
 
   const urgent = babies.filter((b) => rowState(b).level >= 2)
   // A cold baby the ASHA is already visiting stays in the sky, calmed.
@@ -89,6 +95,12 @@ export default function AshaList() {
   return (
     <section className="list">
       <div className={`sky ${skyOf(heroLevel)}`}>
+        {me && (
+          <div className="scope" role="tablist">
+            <button className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}>{me}</button>
+            <button className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')}>{t.allAsha}</button>
+          </div>
+        )}
         {coldLine && <p className="sky-cold">{t.coldLine(coldLine)}</p>}
 
         {hero ? (
