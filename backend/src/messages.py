@@ -18,6 +18,9 @@ log = logging.getLogger()
 # fictional babies can never text a stranger.
 PLACEHOLDER_PREFIX = "+910000"
 
+# PC3's Hindi family page, added to the end of every family SMS.
+FAMILY_LINK = " देखें: https://main.d1h52l5n9hml5m.amplifyapp.com/#/family/{babyId}"
+
 # (level, who) -> SMS text
 SMS = {
     ("coach", "family"): "ऊष्मा: {name} का तापमान गिर रहा है ({temp}°C)। शिशु को अभी अपनी छाती से, त्वचा से त्वचा लगाकर रखें। टोपी पहनाएँ, कंबल ओढ़ाएँ और स्तनपान कराएँ।",
@@ -51,6 +54,9 @@ def send_sms(baby, level, temp):
         phone = baby[f"{who}Phone"]
         if not text:
             continue
+        if who == "family":
+            text += FAMILY_LINK
+        send_email(baby, level, who, text.format(**{**baby, "temp": f"{temp:.1f}"}))
         if phone.startswith(PLACEHOLDER_PREFIX):
             log.info("%s %s SMS to %s skipped: placeholder number", baby["babyId"], level, who)
             continue
@@ -65,6 +71,25 @@ def send_sms(baby, level, temp):
             log.info("%s %s SMS accepted by SNS for %s", baby["babyId"], level, who)
         except (ClientError, BotoCoreError):
             log.exception("%s %s SMS to %s FAILED", baby["babyId"], level, who)
+
+
+def send_email(baby, level, who, text):
+    """Same message through an SNS email topic, for the one demo baby.
+
+    Used while the AWS account can't send SMS. Addresses are subscribed in the
+    SNS console, so none are stored in the repo.
+    """
+    topic = os.environ.get(f"{who.upper()}_TOPIC")
+    if not topic or baby["babyId"] != os.environ.get("EMAIL_BABY"):
+        return
+    try:
+        # SNS subjects must be ASCII, so the Hindi goes in the body.
+        client("sns").publish(
+            TopicArn=topic, Subject=f"Ushma {level} alert: {baby['babyId']}", Message=text
+        )
+        log.info("%s %s email accepted by SNS for %s", baby["babyId"], level, who)
+    except (ClientError, BotoCoreError):
+        log.exception("%s %s email to %s FAILED", baby["babyId"], level, who)
 
 
 def _audio_key(level, who):

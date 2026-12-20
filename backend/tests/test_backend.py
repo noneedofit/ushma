@@ -38,6 +38,7 @@ class World:
 
     def __init__(self):
         self.clock, self.texts, self.polly, self.seq = START, [], FakePolly(), 0
+        self.emails = []
 
     def read(self, temp, baby="B01", contact=True, **gap):
         """Store a reading and hand the Lambda the stream event it would get."""
@@ -99,6 +100,9 @@ def world(monkeypatch):
 
         class Sns:
             def publish(self, **kwargs):
+                if "TopicArn" in kwargs:
+                    w.emails.append((kwargs["TopicArn"], kwargs["Subject"], kwargs["Message"]))
+                    return
                 w.texts.append((kwargs["PhoneNumber"], kwargs["Message"]))
                 return real_client("sns").publish(**kwargs)
 
@@ -131,6 +135,8 @@ def test_cooling_baby_climbs_the_ladder_in_order(world):
     assert all(re.search("[\u0900-\u097f]", text) for _, text in world.texts)
     assert "{" not in "".join(text for _, text in world.texts)
     assert "Aarohi" in world.texts[2][1] and FAMILY in world.texts[2][1]
+    link = "https://main.d1h52l5n9hml5m.amplifyapp.com/#/family/B01"
+    assert all(text.endswith(link) == (phone == FAMILY) for phone, text in world.texts)
 
 
 def test_demo_mode_uses_the_five_second_wait(world, monkeypatch):
@@ -193,6 +199,26 @@ def test_placeholder_phones_are_never_texted(world):
     for temp in (34.8, 34.7):
         world.read(temp, baby="B02")
     assert world.levels("B02") == ["referral"] and world.texts == []
+
+
+def test_email_carries_the_same_text_for_the_demo_baby_only(world, monkeypatch):
+    monkeypatch.setenv("FAMILY_TOPIC", "family-topic")
+    monkeypatch.setenv("ASHA_TOPIC", "asha-topic")
+    monkeypatch.setenv("EMAIL_BABY", "B01")
+    for temp in (34.8, 34.7):
+        world.read(temp, baby="B02")
+        world.read(temp, baby="B01")
+    assert [topic for topic, _, _ in world.emails] == ["family-topic", "asha-topic"]
+    assert [body for _, _, body in world.emails] == [text for _, text in world.texts]
+    assert all(s.isascii() and len(s) < 100 and "B01" in s for _, s, _ in world.emails)
+
+
+def test_email_works_with_placeholder_phones(world, monkeypatch):
+    monkeypatch.setenv("FAMILY_TOPIC", "family-topic")
+    monkeypatch.setenv("EMAIL_BABY", "B02")
+    for temp in (34.8, 34.7):
+        world.read(temp, baby="B02")
+    assert len(world.emails) == 1 and world.texts == []
 
 
 def test_sms_failure_still_records_the_alert(world, monkeypatch):

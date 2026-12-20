@@ -123,6 +123,17 @@ Resources:
             Name: ushma-nightly-forecast
             Schedule: cron(30 11 * * ? *) # 17:00 IST
 
+  # ---- Email stand-in for SMS. Subscribe addresses in the SNS console, not here. ----
+  FamilyTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: ushma-family
+
+  AshaTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: ushma-asha
+
   # ---- Alert ladder ----
   AlertsFunction:
     Type: AWS::Serverless::Function
@@ -132,6 +143,9 @@ Resources:
       Environment:
         Variables:
           DEMO_MODE: !Ref DemoMode
+          FAMILY_TOPIC: !Ref FamilyTopic
+          ASHA_TOPIC: !Ref AshaTopic
+          EMAIL_BABY: B01
       Policies:
         - DynamoDBReadPolicy: {TableName: !Ref BabiesTable}
         - DynamoDBReadPolicy: {TableName: ushma-readings}
@@ -143,13 +157,10 @@ Resources:
               Action: [polly:SynthesizeSpeech]
               Resource: "*"
             # An SMS to a phone number has no ARN, so it needs "*".
-            # The Deny keeps this function from publishing to any topic.
+            # That also covers the two email topics above.
             - Effect: Allow
               Action: [sns:Publish]
               Resource: "*"
-            - Effect: Deny
-              Action: [sns:Publish]
-              Resource: !Sub arn:${AWS::Partition}:sns:*:*:*
       Events:
         NewReading:
           Type: DynamoDB
