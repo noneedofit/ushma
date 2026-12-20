@@ -62,3 +62,46 @@ def test_handler_writes_good_and_skips_bad(monkeypatch):
     assert result["stored"] == 1 and len(result["rejected"]) == 1
     assert written[0]["babyId"] == "B01"
     assert ing.handler(GOOD)["stored"] == 1
+
+
+# ------------------------------------------------- end to end, shape check
+def test_firmware_shaped_message_lands_as_the_backend_reads_it(monkeypatch):
+    """The exact bytes the ESP32 sketch's snprintf() makes, plus the field the
+    IoT rule adds, through the handler into a (moto) ushma-readings table.
+    Then read it back the way backend/src reads it."""
+    import json
+    import sys
+    from pathlib import Path
+
+    import boto3
+    from moto import mock_aws
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend" / "src"))
+    from common import from_ts, to_ts  # PC2's own time helpers
+
+    # "{\"babyId\":\"%s\",\"tempC\":%.2f,\"ts\":\"%s\",\"contact\":%s,\"battery\":%d}"
+    payload = '{"babyId":"B01","tempC":35.80,"ts":"2026-12-20T21:04:00Z","contact":true,"battery":100}'
+    event = {**json.loads(payload), "topicBabyId": "B01"}  # SELECT *, topic(3) AS topicBabyId
+
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    with mock_aws():
+        client = boto3.client("dynamodb", region_name="ap-south-1")
+        client.create_table(
+            TableName="ushma-readings", BillingMode="PAY_PER_REQUEST",
+            AttributeDefinitions=[{"AttributeName": "babyId", "AttributeType": "S"},
+                                  {"AttributeName": "ts", "AttributeType": "S"}],
+            KeySchema=[{"AttributeName": "babyId", "KeyType": "HASH"},
+                       {"AttributeName": "ts", "KeyType": "RANGE"}])
+        monkeypatch.setattr(ing, "_table", boto3.resource("dynamodb", region_name="ap-south-1").Table("ushma-readings"))
+        assert ing.handler(event) == {"stored": 1, "rejected": []}
+        raw = client.get_item(TableName="ushma-readings",
+                              Key={"babyId": {"S": "B01"}, "ts": {"S": "2026-12-20T21:04:00Z"}})["Item"]
+
+    # DynamoDB types, as the stream's NewImage carries them to alerts.on_reading
+    assert raw == {"babyId": {"S": "B01"}, "ts": {"S": "2026-12-20T21:04:00Z"},
+                   "tempC": {"N": "35.8"}, "contact": {"BOOL": True}, "battery": {"N": "100"}}
+    # alerts.py: from_ts(r["ts"]), float(r["tempC"]); common.between() compares
+    # ts strings made by to_ts(), so ours must be in exactly that format
+    assert to_ts(from_ts(raw["ts"]["S"])) == raw["ts"]["S"]
+    assert float(raw["tempC"]["N"]) == 35.8

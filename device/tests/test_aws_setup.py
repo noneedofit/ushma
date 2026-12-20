@@ -86,3 +86,33 @@ def test_setup_is_idempotent_and_teardown_cleans_up(fake_aws, monkeypatch):
     assert not (device / "config.local.json").exists()
     # the shared table stays
     boto3.client("dynamodb", region_name=REGION).describe_table(TableName="ushma-readings")
+
+
+def test_rerun_after_cert_deleted_in_aws_makes_a_new_one(fake_aws):
+    device = fake_aws
+    setup_iot.main(["--region", REGION])
+    arn_file = device / "certs" / "ushma-sim.cert.arn"
+    old_arn = arn_file.read_text()
+    iot = boto3.client("iot", region_name=REGION)
+    old_id = old_arn.rsplit("/", 1)[-1]
+    iot.detach_thing_principal(thingName="ushma-sim", principal=old_arn)
+    iot.detach_policy(policyName="ushma-device-policy", target=old_arn)
+    iot.update_certificate(certificateId=old_id, newStatus="INACTIVE")
+    iot.delete_certificate(certificateId=old_id)
+
+    setup_iot.main(["--region", REGION])  # must not crash on the stale files
+    new_arn = arn_file.read_text()
+    assert new_arn != old_arn
+    assert iot.list_thing_principals(thingName="ushma-sim")["principals"] == [new_arn]
+
+
+def test_defaults_match_the_shared_contract(fake_aws):
+    assert setup_iot.READINGS_TABLE == "ushma-readings"
+    assert "FROM 'ushma/readings/+'" in setup_iot.RULE_SQL
+    setup_iot.main([])  # no --region: must default to Mumbai
+    cfg = json.loads((fake_aws / "config.local.json").read_text())
+    assert cfg["region"] == "ap-south-1" and ".iot.ap-south-1." in cfg["endpoint"]
+    key = boto3.client("dynamodb", region_name="ap-south-1").describe_table(
+        TableName="ushma-readings")["Table"]["KeySchema"]
+    assert key == [{"AttributeName": "babyId", "KeyType": "HASH"},
+                   {"AttributeName": "ts", "KeyType": "RANGE"}]

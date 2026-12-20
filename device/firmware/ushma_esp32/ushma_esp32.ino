@@ -34,8 +34,14 @@
 #define LED_PIN 2                      // onboard LED on most dev boards
 
 const unsigned long PUBLISH_INTERVAL_MS = 5000;  // demo: every 5 s
-const float SKIN_MIN_C = 30.0;  // contact check, same window as the simulator
+// Contact rule, same as simulator/model.py and lambda/ingest_readings.py:
+// 25-42 C is on skin, however fast it fell (warm cup -> cold cup of 25 C or
+// more stays contact:true). Below 25 C it is reading the room, not a baby.
+const float SKIN_MIN_C = 25.0;
 const float SKIN_MAX_C = 42.0;
+// This many failed readings in a row (probe unplugged or broken) and we send
+// contact:false, so the dashboard shows "probe off" instead of going quiet.
+const int FAULTS_BEFORE_OFF = 3;
 const int SAMPLES_PER_READING = 3;
 const int QUEUE_SIZE = 120;  // readings kept while offline (10 min at 5 s)
 
@@ -47,6 +53,8 @@ PubSubClient mqtt(net);
 
 char topic[64];
 unsigned long lastPublish = 0;
+int faultsInRow = 0;
+float lastGoodTempC = NAN;
 
 struct Reading {
   float tempC;
@@ -84,17 +92,21 @@ void connectWiFi() {
   Serial.println(WiFi.status() == WL_CONNECTED ? " ok" : " failed (will retry)");
 }
 
+// Before NTP answers, the clock says 1970. A reading stamped 1970 is useless
+// downstream (the backend skips readings over 60 min old), so none is sent
+// until the clock is set.
+bool clockValid() { return time(nullptr) > 1700000000; }
+
 void syncClock() {
+  if (WiFi.status() != WL_CONNECTED) return;
   configTime(0, 0, "pool.ntp.org", "time.google.com");
   Serial.print("NTP: syncing");
-  time_t now = time(nullptr);
   unsigned long start = millis();
-  while (now < 1700000000 && millis() - start < 20000) {
+  while (!clockValid() && millis() - start < 20000) {
     delay(500);
     Serial.print(".");
-    now = time(nullptr);
   }
-  Serial.println(now >= 1700000000 ? " ok" : " failed (timestamps will be wrong)");
+  Serial.println(clockValid() ? " ok" : " failed (will retry)");
 }
 
 bool connectMqtt() {
@@ -121,7 +133,20 @@ int readBattery() {
 #endif
 }
 
+void stampNow(Reading& r) {
+  time_t now = time(nullptr);
+  struct tm utc;
+  gmtime_r(&now, &utc);
+  strftime(r.ts, sizeof(r.ts), "%Y-%m-%dT%H:%M:%SZ", &utc);
+}
+
+// Returns true if r holds something to send: a real reading, or (after
+// FAULTS_BEFORE_OFF failures in a row) a contact:false "probe off" reading.
 bool takeReading(Reading& r) {
+  if (!clockValid()) {
+    Serial.println("clock not set yet: waiting for Wi-Fi and NTP before sending");
+    return false;
+  }
   float sum = 0;
   int good = 0;
   for (int i = 0; i < SAMPLES_PER_READING; i++) {
@@ -134,16 +159,22 @@ bool takeReading(Reading& r) {
     }
   }
   if (good == 0) {
+    faultsInRow++;
     Serial.println("probe: no reading (check wiring and the 4.7k pull-up)");
-    return false;
+    // tempC must be a number, so a "probe off" reading repeats the last good
+    // value. Nothing downstream uses tempC when contact is false.
+    if (faultsInRow < FAULTS_BEFORE_OFF || isnan(lastGoodTempC)) return false;
+    stampNow(r);
+    r.tempC = lastGoodTempC;
+    r.contact = false;
+    r.battery = readBattery();
+    return true;
   }
 
-  time_t now = time(nullptr);
-  struct tm utc;
-  gmtime_r(&now, &utc);
-  strftime(r.ts, sizeof(r.ts), "%Y-%m-%dT%H:%M:%SZ", &utc);
-
+  faultsInRow = 0;
+  stampNow(r);
   r.tempC = roundf(sum / good * 100) / 100;
+  lastGoodTempC = r.tempC;
   r.contact = r.tempC >= SKIN_MIN_C && r.tempC <= SKIN_MAX_C;
   r.battery = readBattery();
   return true;
@@ -194,9 +225,10 @@ void setup() {
 
 void loop() {
   static unsigned long lastRetry = 0;
-  if (!mqtt.connected() && millis() - lastRetry > 5000) {
+  if ((!mqtt.connected() || !clockValid()) && millis() - lastRetry > 5000) {
     lastRetry = millis();
     connectWiFi();
+    if (!clockValid()) syncClock();
     connectMqtt();
   }
   mqtt.loop();

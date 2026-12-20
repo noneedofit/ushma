@@ -1,11 +1,18 @@
 """Ushma simulator: publishes fake baby temperature readings.
 
+The defaults are the demo: `--cool B01` takes B01 from 36.6 C to below 35.0 C
+in about 27 s, one reading every 3 s, and tools/demo_check.py proves PC2's
+DEMO ladder fires coach, asha, referral in turn.
+
 Examples (run from the device/ folder):
   # print readings, no AWS needed
   python simulator/simulate.py --transport stdout --rounds 3
 
-  # all 15 babies to AWS IoT Core every 5 s; B03 starts cooling after 6 rounds
-  python simulator/simulate.py --cool B03 --cool-after 6
+  # the demo: all 15 babies to AWS IoT Core every 3 s, B01 cools
+  python simulator/simulate.py --cool B01
+
+  # live data only, nobody cools
+  python simulator/simulate.py
 
   # demo: B03 cools, then skin-to-skin starts and it warms back up
   python simulator/simulate.py --cool B03 --cool-after 3 --warm-after 12
@@ -44,6 +51,9 @@ class StdoutTransport:
     def send(self, reading):
         print(json.dumps(reading), flush=True)
 
+    def flush(self):
+        pass
+
     def close(self):
         pass
 
@@ -65,13 +75,22 @@ class MqttTransport:
         )
         self.client.connect(cfg["endpoint"], 8883, keepalive=60)
         self.client.loop_start()
+        self.pending = []
         print(f"connected to {cfg['endpoint']} as {client_id}", file=sys.stderr)
 
     def send(self, reading):
-        info = self.client.publish(TOPIC.format(reading["babyId"]), json.dumps(reading), qos=1)
-        info.wait_for_publish(timeout=10)
+        # Publish the whole round, then wait once in flush(): waiting per
+        # message would stretch a 2 s round past 2 s.
+        self.pending.append(
+            self.client.publish(TOPIC.format(reading["babyId"]), json.dumps(reading), qos=1))
+
+    def flush(self):
+        for info in self.pending:
+            info.wait_for_publish(timeout=10)
+        self.pending = []
 
     def close(self):
+        self.flush()
         self.client.loop_stop()
         self.client.disconnect()
 
@@ -91,6 +110,9 @@ class DynamoTransport:
 
     def send(self, reading):
         self.table.put_item(Item=self.to_item(reading))
+
+    def flush(self):
+        pass
 
     def close(self):
         pass
@@ -117,15 +139,18 @@ def parse_args(argv=None):
     p.add_argument("--only", nargs="+", metavar="ID", help="simulate only these babies")
     p.add_argument("--exclude", nargs="+", metavar="ID", default=[],
                    help="skip these babies (e.g. the one the real ESP32 is playing)")
-    p.add_argument("--interval", type=float, default=5.0, help="seconds between rounds")
+    p.add_argument("--interval", type=float, default=3.0,
+                   help="seconds between rounds (3: each alert lands on its own dashboard poll)")
     p.add_argument("--rounds", type=int, default=0, help="live rounds to send, 0 = until Ctrl+C")
     p.add_argument("--step-minutes", type=float, default=0,
                    help="advance the reading clock this many minutes per round "
                         "(fast-forward the night); 0 = real time")
     p.add_argument("--cool", nargs="+", metavar="ID", default=[], help="babies that get cold")
-    p.add_argument("--cool-after", type=int, default=0, help="rounds before cooling starts")
-    p.add_argument("--cool-rate", type=float, default=0.15, help="C lost per round while cooling")
+    p.add_argument("--cool-after", type=int, default=1, help="rounds before cooling starts")
+    p.add_argument("--cool-rate", type=float, default=0.19, help="C lost per round while cooling")
     p.add_argument("--cool-floor", type=float, default=34.5)
+    p.add_argument("--cool-start", type=float, default=36.6,
+                   help="the cooling babies' starting temperature")
     p.add_argument("--warm-after", type=int, default=0,
                    help="rounds of cooling before skin-to-skin starts and the baby warms; 0 = never")
     p.add_argument("--detach", nargs="+", metavar="ID", default=[],
@@ -154,10 +179,18 @@ def backfill(babies, transport, hours, step_minutes, now):
         ts = iso(start + timedelta(minutes=i * step_minutes))
         for baby in babies.values():
             transport.send(baby.reading(ts))
+        transport.flush()
     print(f"backfilled {steps} rounds x {len(babies)} babies", file=sys.stderr)
 
 
-def run_live(args, babies, transport, now, sleep=time.sleep):
+def real_clock():
+    return datetime.now(timezone.utc)
+
+
+def run_live(args, babies, transport, now, clock=real_clock, sleep=time.sleep):
+    """Send rounds every args.interval seconds. `clock` and `sleep` are
+    swappable so tools/demo_check.py can replay a run without waiting."""
+    started = clock()
     cooling_since = None
     last = None
     round_no = 0
@@ -176,7 +209,7 @@ def run_live(args, babies, transport, now, sleep=time.sleep):
         if args.step_minutes:
             when = now + timedelta(minutes=round_no * args.step_minutes)
         else:
-            when = datetime.now(timezone.utc).replace(microsecond=0)
+            when = clock().replace(microsecond=0)
         # ts is the DynamoDB sort key: two rounds in one second would
         # overwrite each other, so always move forward by at least 1 s.
         if last is not None and when <= last:
@@ -189,18 +222,30 @@ def run_live(args, babies, transport, now, sleep=time.sleep):
             if baby.mode != "normal" or baby.baby_id in args.cool:
                 print(f"  {reading['babyId']} {reading['tempC']:.2f}C "
                       f"contact={reading['contact']} ({baby.mode})", file=sys.stderr)
+        transport.flush()
         round_no += 1
         if args.rounds == 0 or round_no < args.rounds:
-            sleep(args.interval)
+            # Keep a steady rhythm: the time spent sending comes out of the wait.
+            due = started + timedelta(seconds=round_no * args.interval)
+            sleep(max(0.0, (due - clock()).total_seconds()))
     return round_no
 
 
-def main(argv=None):
-    args = parse_args(argv)
+def build_babies(args):
     ids = select_ids(args)
     babies = make_babies(ids, seed=args.seed, cool_rate=args.cool_rate, cool_floor=args.cool_floor)
     for bid in args.detach:
         babies[bid].mode = "detached"
+    if args.cool_start is not None:
+        for bid in args.cool:
+            babies[bid].start_at(args.cool_start)
+    return babies
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    babies = build_babies(args)
+    ids = list(babies)
 
     transport = make_transport(args)
     now = datetime.now(timezone.utc).replace(microsecond=0)

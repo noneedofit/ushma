@@ -8,8 +8,14 @@ Contract payload:
   {"babyId":"B01","tempC":35.8,"ts":"2026-12-20T21:04:00Z","contact":true,"battery":87}
 
 Stored item (PK babyId, SK ts): babyId, ts, tempC, contact, battery.
-The device decides `contact` (reading plausibly near skin temperature); we
-store contact:false readings too, and the alert Lambda (PC2) ignores them.
+
+Contact rule (same as the firmware and simulator/model.py): a reading from
+25.0 to 42.0 C is on skin, however fast it fell; outside that the probe is not
+on a baby. The device's `contact` can only lower this: a device that says
+false (e.g. its probe stopped answering) stays false, and a reading outside
+the band is stored as false whatever the device said. contact:false readings
+are stored; the alert Lambda (PC2) ignores them and the dashboard shows
+"probe off".
 """
 
 import json
@@ -27,6 +33,7 @@ BABY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 # A DS18B20 returns -127 (disconnected) or 85 (power-on value) on faults.
 # Anything outside this window is a broken probe, not a reading worth storing.
 MIN_TEMP_C, MAX_TEMP_C = 0.0, 45.0
+SKIN_MIN_C, SKIN_MAX_C = 25.0, 42.0
 
 _table = None
 
@@ -83,6 +90,7 @@ def to_item(message):
     contact = message.get("contact", True)
     if not isinstance(contact, bool):
         raise InvalidReading("contact must be true/false")
+    contact = contact and SKIN_MIN_C <= temp <= SKIN_MAX_C
 
     item = {
         "babyId": baby_id,

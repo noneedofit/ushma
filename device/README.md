@@ -16,6 +16,10 @@ Shared contract (don't change):
 - Payload: `{"babyId":"B01","tempC":35.8,"ts":"2026-12-20T21:04:00Z","contact":true,"battery":87}`
 - Table `ushma-readings`: PK `babyId`, SK `ts`; fields `tempC`, `contact`, `battery`
 
+**Contact rule** (firmware, simulator and ingest Lambda all use it; `tests/test_contact.py` checks they agree): a valid reading from 25.0 to 42.0 °C is on skin, however fast it fell; below 25 °C (the room), above 42 °C, or a probe that stops answering is `contact:false`. The Lambda can only turn `contact` off, never on.
+
+**Signed in to AWS and want it running?** Follow [RUNBOOK.md](RUNBOOK.md).
+
 | Path | What it is |
 |---|---|
 | `simulator/simulate.py` | Publishes readings for 15 fictional babies; can cool, warm or detach any of them |
@@ -25,7 +29,9 @@ Shared contract (don't change):
 | `infra/make_firmware_secrets.py` | Writes `secrets.h` for the ESP32 from the generated certs |
 | `infra/teardown_iot.py` | Deletes PC1's resources (keeps the shared table) |
 | `firmware/ushma_esp32/` | Arduino sketch for the ESP32 + DS18B20 |
+| `tools/demo_check.py` | Replays the simulator through PC2's real alert ladder (`backend/src/ladder.py`), offline |
 | `tests/` | pytest; the AWS setup test runs against moto, no account needed |
+| `RUNBOOK.md` | Step-by-step for whoever has AWS access |
 
 ## 1. Python setup (once)
 
@@ -60,8 +66,14 @@ It prints each resource as it goes, writes `config.local.json` and the certifica
 # no AWS: print readings
 .venv\Scripts\python simulator\simulate.py --transport stdout --rounds 3
 
-# all babies every 5 s to IoT Core; B03 starts cooling after 6 rounds (30 s)
-.venv\Scripts\python simulator\simulate.py --cool B03 --cool-after 6
+# live data: all 15 babies every 3 s to IoT Core, all healthy
+.venv\Scripts\python simulator\simulate.py
+
+# THE DEMO: B01 from 36.6 to below 35.0 in about 27 s; coach, asha, referral in turn
+.venv\Scripts\python simulator\simulate.py --cool B01
+
+# prove that offline against PC2's ladder (cold night and not, 3 runs each)
+.venv\Scripts\python tools\demo_check.py -- --cool B01
 
 # demo arc: B03 cools, then skin-to-skin starts after 12 rounds and it warms back
 .venv\Scripts\python simulator\simulate.py --cool B03 --cool-after 3 --warm-after 12
@@ -102,15 +114,15 @@ Parts: ESP32 dev board, DS18B20 waterproof probe, 4.7 kΩ resistor, USB cable.
    The ESP32 only does 2.4 GHz Wi-Fi; a phone hotspot works.
 3. Open `firmware/ushma_esp32/ushma_esp32.ino`, board **ESP32 Dev Module**, upload, Serial Monitor at 115200. You should see `sent {"babyId":"B01",...}` every 5 s.
 
-The sketch averages 3 samples per reading, sets `contact` to true only between 30 and 42 °C (a probe in the air reads the room), skips -127 / 85 fault values, and queues up to 120 readings while offline, sending them when it reconnects.
+The sketch averages 3 samples per reading and applies the contact rule above. After 3 failed readings in a row (probe unplugged) it sends `contact:false` with the last good temperature, so the dashboard says "probe off" instead of going quiet. It sends nothing until NTP has set the clock (a 1970 timestamp would be ignored downstream), and it queues up to 120 readings while offline, sending them when it reconnects.
 
 ## 5. Demo prop
 
 1. Probe in a cup of warm water (~37 °C, comfortably warm to a finger): readings sit near 37.
-2. Move it to a cup of cool water (~33 °C, add ice slowly). The trend falls through 36 and 35 within a minute or two; PC2's ladder fires coach > asha > referral.
+2. Move it to a cup of cool water, **25 °C or warmer** (about 30 °C works). Colder than 25 °C and the probe reads as "probe off" by design. The trend falls through 36 and 35.
 3. Back into warm water: skin-to-skin worked.
 
-Practise once to learn how fast your water cools the probe. Keep the simulator running `--exclude B01` so the dashboard shows all 15 babies.
+A straight plunge can fall past 36.0 before `coach` gets two readings, so the ladder may start at `asha`. Film the escalation clip with `simulate.py --cool B01`, and the probe for the hardware clip. Keep the simulator running with `--exclude B01` so the dashboard shows all 15 babies.
 
 ## Teardown
 

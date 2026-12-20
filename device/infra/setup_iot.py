@@ -123,10 +123,22 @@ def ensure_thing(iot, thing):
     cert_file = CERT_DIR / f"{thing}.cert.pem"
     key_file = CERT_DIR / f"{thing}.private.key"
     arn_file = CERT_DIR / f"{thing}.cert.arn"
+    cert_arn = None
     if cert_file.is_file() and key_file.is_file() and arn_file.is_file():
-        log(f"  cert for {thing}: already on disk")
         cert_arn = arn_file.read_text().strip()
-    else:
+        try:
+            status = iot.describe_certificate(certificateId=cert_arn.rsplit("/", 1)[-1])
+            if status["certificateDescription"]["status"] != "ACTIVE":
+                raise LookupError("inactive")
+            log(f"  cert for {thing}: already on disk and active")
+        except (ClientError, LookupError) as exc:
+            if isinstance(exc, ClientError) and _code(exc) != "ResourceNotFoundException":
+                raise
+            # The files are from a cert that was deleted or deactivated (or
+            # from another account): make a fresh one instead of crashing.
+            log(f"  cert for {thing}: the one on disk is gone from AWS, making a new one")
+            cert_arn = None
+    if cert_arn is None:
         resp = iot.create_keys_and_certificate(setAsActive=True)
         cert_arn = resp["certificateArn"]
         CERT_DIR.mkdir(exist_ok=True)
