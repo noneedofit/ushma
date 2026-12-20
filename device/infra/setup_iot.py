@@ -316,7 +316,7 @@ def main(argv=None):
     CONFIG_PATH.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     log(f"\nwrote {CONFIG_PATH.relative_to(DEVICE_DIR.parent)}")
     log(f"IoT endpoint: {endpoint}")
-    log("next: python simulator/simulate.py --cool B03 --cool-after 6")
+    log("next: python simulator/simulate.py --only B01 --rounds 2   (smoke test, RUNBOOK.md step 3)")
 
 
 if __name__ == "__main__":

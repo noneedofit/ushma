@@ -8,7 +8,7 @@ What this sets up: `ESP32 or simulator â†’ MQTT topic ushma/readings/{babyId} â†
 
 - Python 3.11 or newer, and Git.
 - AWS CLI v2 (<https://aws.amazon.com/cli/>), for the checks below. `setup_iot.py` itself only needs Python.
-- Sign in from this machine yourself: `aws configure` (your IAM user's access key; you type it, nobody else) or `aws configure sso`. Never paste keys into chat or files in the repo.
+- Sign in from this machine yourself, to the **team account 860777520308**: sign in to the console at <https://860777520308.signin.aws.amazon.com/console> first, then `aws login --region ap-south-1` (no keys needed; sign out of any other AWS account in the browser first, or it picks that one). Or `aws configure` with your IAM user's access key, which you type yourself. Never paste keys into chat or files in the repo. If you installed the CLI with the terminal open, open a new terminal so `aws` is found.
 
 ```powershell
 cd device
