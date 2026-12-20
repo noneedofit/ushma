@@ -14,68 +14,43 @@ const KEYS = ['ok', 'coach', 'asha', 'referral']
 export default function FamilyPage({ id }) {
   const { t, lang } = useT()
   const [b, setB] = useState(null)
+  const [err, setErr] = useState(false)
   const [playing, setPlaying] = useState(false)
   const audio = useRef(null)
 
   useEffect(() => {
     let alive = true
-    const load = () => getBaby(id).then((x) => alive && setB(x)).catch(() => {})
+    let iv = null
+    const stopSpeech = () => {
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
+    }
+    const load = () =>
+      getBaby(id)
+        .then((x) => {
+          if (!alive) return
+          setErr(false)
+          setB(x)
+        })
+        .catch((e) => {
+          if (!alive) return
+          setErr(true)
+          if (e?.status === 404 && iv) {
+            clearInterval(iv)
+            iv = null
+          }
+        })
     load()
-    const iv = setInterval(load, 3000)
+    iv = setInterval(load, 3000)
     return () => {
       alive = false
-      clearInterval(iv)
-      speechSynthesis?.cancel()
+      if (iv) clearInterval(iv)
+      stopSpeech()
       audio.current?.pause()
     }
   }, [id])
 
-  if (!b) return <div className="sky jamun fam-sky loading" />
-  const skin = lastSkin(b.readings)
-  const level = Math.max(levelOf(b.alerts), tempLevel(skin?.tempC))
-  const key = KEYS[level]
-
-  const play = () => {
-    if (playing) {
-      audio.current?.pause()
-      speechSynthesis?.cancel()
-      setPlaying(false)
-      return
-    }
-    setPlaying(true)
-    if (b.audioUrl) {
-      audio.current = new Audio(b.audioUrl)
-      audio.current.onended = () => setPlaying(false)
-      audio.current.play().catch(() => setPlaying(false))
-    } else {
-      const u = new SpeechSynthesisUtterance(SPEECH[level ? key : 'coach'])
-      u.lang = 'hi-IN'
-      u.rate = 0.92
-      u.onend = () => setPlaying(false)
-      speechSynthesis.cancel()
-      speechSynthesis.speak(u)
-    }
-  }
-
-  return (
-    <section className={`family lvl${level}`}>
-      <div className={`sky ${level === 3 ? 'rani' : level ? 'ochre' : 'jamun'} fam-sky`}>
-        <p className="sky-meta">{locWord(b.name, lang)}</p>
-        <h1 className="fam-status">{t.fam[key]}</h1>
-        {skin && <p className="fam-temp">{skin.tempC.toFixed(1)}°</p>}
-      </div>
-
-      {level === 3 && (
-        <a className="sos" href="tel:108">
-          {t.call108}
-        </a>
-      )}
-
-      <button className={`voice ${playing ? 'on' : ''}`} onClick={play}>
-        <span className="disc">{playing ? '❚❚' : '▶'}</span>
-        <span>{playing ? t.stop : t.listen}</span>
-      </button>
-
+  const stepsBlock = (
+    <>
       <ol className="steps">
         {t.steps.map(([title, body], i) => (
           <li key={title}>
@@ -90,6 +65,81 @@ export default function FamilyPage({ id }) {
         ))}
       </ol>
       <p className="fam-check">{t.check}</p>
+    </>
+  )
+
+  if (!b && err) {
+    return (
+      <section className="family lvl0">
+        <div className="sky jamun fam-sky">
+          <h1 className="fam-status">{t.loadFail}</h1>
+        </div>
+        <a className="sos" href="tel:108">{t.call108}</a>
+        {stepsBlock}
+      </section>
+    )
+  }
+  if (!b) return <div className="sky jamun fam-sky loading" />
+  const probeOff = b.readings.at(-1)?.contact === false
+  const skin = lastSkin(b.readings)
+  const level = Math.max(levelOf(b.alerts), tempLevel(skin?.tempC))
+  const key = KEYS[level]
+
+  const play = () => {
+    const hasSpeech = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined'
+    if (playing) {
+      audio.current?.pause()
+      if (hasSpeech) speechSynthesis.cancel()
+      setPlaying(false)
+      return
+    }
+    setPlaying(true)
+    if (b.audioUrl) {
+      audio.current = new Audio(b.audioUrl)
+      audio.current.onended = () => setPlaying(false)
+      audio.current.onerror = () => setPlaying(false)
+      audio.current.play().catch(() => setPlaying(false))
+    } else if (hasSpeech) {
+      const u = new SpeechSynthesisUtterance(SPEECH[level ? key : 'coach'])
+      u.lang = 'hi-IN'
+      u.rate = 0.92
+      u.onend = () => setPlaying(false)
+      u.onerror = () => setPlaying(false)
+      speechSynthesis.cancel()
+      speechSynthesis.speak(u)
+    } else {
+      setPlaying(false)
+    }
+  }
+
+  return (
+    <section className={`family lvl${level}`}>
+      <div className={`sky ${level === 3 ? 'rani' : level ? 'ochre' : 'jamun'} fam-sky`}>
+        <p className="sky-meta">{locWord(b.name, lang)}</p>
+        <h1 className="fam-status">{probeOff && level === 0 ? t.probeOffLong : t.fam[key]}</h1>
+        {probeOff ? (
+          <>
+            <p className="fam-temp">–</p>
+            {level > 0 && <p className="sky-warn">{t.probeOffLong}</p>}
+          </>
+        ) : (
+          skin && <p className="fam-temp">{skin.tempC.toFixed(1)}°</p>
+        )}
+        {err && <p className="sky-warn">{t.offline}</p>}
+      </div>
+
+      {level === 3 && (
+        <a className="sos" href="tel:108">
+          {t.call108}
+        </a>
+      )}
+
+      <button className={`voice ${playing ? 'on' : ''}`} onClick={play}>
+        <span className="disc">{playing ? '❚❚' : '▶'}</span>
+        <span>{playing ? t.stop : t.listen}</span>
+      </button>
+
+      {stepsBlock}
     </section>
   )
 }
