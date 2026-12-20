@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getBaby } from '../data/api'
 import { levelOf, tempLevel, lastSkin } from './level'
 import { useT, SPEECH } from '../i18n'
+import { locWord } from '../names'
 import skin from '../assets/art/kmc-skin-to-skin.svg'
 import cap from '../assets/art/kmc-cap-blanket.svg'
 import feed from '../assets/art/kmc-breastfeed.svg'
@@ -11,7 +12,7 @@ const KEYS = ['ok', 'coach', 'asha', 'referral']
 
 // The page the SMS links to: hear first, then three pictures.
 export default function FamilyPage({ id }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [b, setB] = useState(null)
   const [playing, setPlaying] = useState(false)
   const audio = useRef(null)
@@ -59,7 +60,7 @@ export default function FamilyPage({ id }) {
   return (
     <section className={`family lvl${level}`}>
       <div className={`sky ${level === 3 ? 'rani' : level ? 'ochre' : 'jamun'} fam-sky`}>
-        <p className="sky-meta">{b.name}</p>
+        <p className="sky-meta">{locWord(b.name, lang)}</p>
         <h1 className="fam-status">{t.fam[key]}</h1>
         {skin && <p className="fam-temp">{skin.tempC.toFixed(1)}°</p>}
       </div>

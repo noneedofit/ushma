@@ -185,3 +185,4 @@ ol { list-style: none; padding: 0; }
 .scope { display: flex; gap: 20px; margin: 0 0 10px; font-size: 15px; }
 .scope button { min-height: 44px; color: rgba(255, 255, 255, 0.75); }
 .scope button.on { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.note.alarm { color: var(--rani); font-weight: 600; }

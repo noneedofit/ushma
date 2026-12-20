@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ackAlerts, getBaby, levelOf } from '../data/api'
 import { useT, hhmm } from '../i18n'
+import { locBaby } from '../names'
 import TempChart from './TempChart'
 import Ladder from './Filament'
 import { skyOf } from './AshaList'
@@ -46,7 +47,7 @@ function slipText(b, notes, en, hi) {
 }
 
 export default function BabyDetail({ id }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [b, setB] = useState(null)
   const [err, setErr] = useState(null)
   const [notes, save] = useNotes(id)
@@ -98,8 +99,8 @@ export default function BabyDetail({ id }) {
         </a>
         <div className="hero-row">
           <div>
-            <h1>{b.name}</h1>
-            <p className="sky-meta">{t.meta(b)}</p>
+            <h1>{locBaby(b, lang).name}</h1>
+            <p className="sky-meta">{t.meta(locBaby(b, lang))}</p>
           </div>
           <p className="hero-temp d">
             <span>{last ? `${last.tempC.toFixed(1)}°` : '–'}</span>

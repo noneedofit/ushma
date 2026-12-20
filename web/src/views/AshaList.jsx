@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ackAlerts, listBabies, levelOf } from '../data/api'
 import { useT, hhmm } from '../i18n'
+import { locBaby, locWord } from '../names'
 import Ladder from './Filament'
 import { tempLevel, visitOf } from './level'
 
@@ -27,7 +28,7 @@ function order(a, b) {
 export const skyOf = (level) => (level === 3 ? 'rani' : level === 2 ? 'ochre' : 'jamun')
 
 export default function AshaList() {
-  const { t } = useT()
+  const { t, lang } = useT()
   let [babies, setBabies] = useState(null)
   const [swap, setSwap] = useState(false)
   // The ASHA sees her own babies; the block nurse (ANM) can widen to every ASHA.
@@ -66,7 +67,7 @@ export default function AshaList() {
   if (!babies) return <div className="sky jamun loading" />
   const me = babies.find((b) => b.babyId === 'B01')?.ashaName
   const all = babies
-  babies = scope === 'mine' && me ? all.filter((b) => b.ashaName === me) : all
+  babies = (scope === 'mine' && me ? all.filter((b) => b.ashaName === me) : all).map((b) => locBaby(b, lang))
 
   const urgent = babies.filter((b) => rowState(b).level >= 2)
   // A cold baby the ASHA is already visiting stays in the sky, calmed.
@@ -77,7 +78,7 @@ export default function AshaList() {
   const rest = babies.filter((b) => b !== hero && b !== second && b !== visited)
   const heroLevel = hero ? rowState(hero).level : 0
   const cold = babies.filter((b) => b.coldNight)
-  const coldLine = [...new Map(cold.map((b) => [b.district, `${b.district} ${b.minTempC}°`])).values()].join(', ')
+  const coldLine = [...new Map([...cold].sort((a, b) => a.minTempC - b.minTempC).map((b) => [b.district, `${b.district} ${Number(b.minTempC).toFixed(1)}°`])).values()].join(', ')
 
   const onVisit = async () => {
     const top = hero.openAlerts[0]
@@ -97,7 +98,7 @@ export default function AshaList() {
       <div className={`sky ${skyOf(heroLevel)}`}>
         {me && (
           <div className="scope" role="tablist">
-            <button className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}>{me}</button>
+            <button className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}>{locWord(me, lang)}</button>
             <button className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')}>{t.allAsha}</button>
           </div>
         )}
@@ -158,7 +159,7 @@ export default function AshaList() {
               : !s.r
                 ? { c: 'muted', x: t.noReading }
                 : s.probeOff
-                  ? { c: 'muted', x: t.probeOff }
+                  ? { c: 'alarm', x: t.probeOff }
                   : s.stale
                     ? { c: 'muted', x: t.stale(s.mins) }
                     : null
