@@ -1,0 +1,11 @@
+# secrets: certificates, keys, IoT endpoint, Wi-Fi password
+certs/
+config.local.json
+firmware/ushma_esp32/secrets.h
+*.pem
+*.key
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
