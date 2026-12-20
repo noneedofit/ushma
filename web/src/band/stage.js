@@ -113,6 +113,32 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   const context = el.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'high-performance' })
   if (!context) throw new Error('No WebGL here')
   const renderer = new THREE.WebGLRenderer({ canvas: el, context })
+  const scene = new THREE.Scene()
+  let bend
+  let env
+  let key
+  let cleaned = false
+  const cleanup = () => {
+    if (cleaned) return
+    cleaned = true
+    const seen = new Set()
+    scene.traverse((o) => {
+      o.geometry?.dispose()
+      for (const m of [o.material, o.customDepthMaterial].flat()) {
+        if (!m || seen.has(m)) continue
+        seen.add(m)
+        for (const val of Object.values(m)) if (val?.isTexture) val.dispose()
+        m.dispose()
+      }
+    })
+    bend?.tex?.dispose()
+    env?.dispose()
+    key?.shadow?.map?.dispose()
+    renderer.dispose()
+    renderer.forceContextLoss()
+  }
+
+  try {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
   renderer.shadowMap.enabled = true
@@ -120,13 +146,12 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   renderer.shadowMap.autoUpdate = false // only when something has moved: see render()
   renderer.setClearColor(0, 0)
 
-  const scene = new THREE.Scene()
-  const env = studio(renderer)
+  env = studio(renderer)
   scene.environment = env.texture
   scene.environmentIntensity = 0.5
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 200)
 
-  const key = new THREE.DirectionalLight(GOLD_LIGHT, 2.7)
+  key = new THREE.DirectionalLight(GOLD_LIGHT, 2.7)
   key.position.set(-13, 15, 15)
   key.castShadow = true
   key.shadow.mapSize.setScalar(high ? 2048 : 1280)
@@ -141,8 +166,9 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   scene.add(key, key.target, rim, rim2)
 
   const detail = high ? 1 : 0.62
-  const bend = new Bend()
+  bend = new Bend()
   await breathe()
+  if (dead()) { cleanup(); return null }
   const root = new THREE.Group()
   scene.add(root)
 
@@ -174,8 +200,10 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
     return m
   }
   await breathe()
+  if (dead()) { cleanup(); return null }
   sewn(bandGeometry(detail), cloth)
   await breathe()
+  if (dead()) { cleanup(); return null }
   const pocket = pocketGeometry(detail)
   const pocketMat = cloth.clone()
   bendMaterial(pocketMat, bend, warmth)
@@ -183,8 +211,10 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   sewn(pocket.face, pocketMat)
   sewn(pocket.binding, bound)
   await breathe()
+  if (dead()) { cleanup(); return null }
   sewn(threadGeometry(detail), thread, false)
   await breathe()
+  if (dead()) { cleanup(); return null }
   const fuzz = sewn(fuzzGeometry(high ? 42000 : 11000), fuzzMat, false)
   fuzz.renderOrder = 3
   root.add(band)
@@ -210,6 +240,7 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
 
   // --- pod
   const face = await podFace(CONTACTS, { x: -0.12, y: 0.02, size: 1.02 })
+  if (dead()) { cleanup(); return null }
   const plum = { color: '#3f2a5e', roughness: 0.52, sheen: 0.22, sheenRoughness: 0.5, sheenColor: new THREE.Color('#a58fae'), envMap: env.texture, envMapIntensity: 0.75 }
   const silicone = new THREE.MeshPhysicalMaterial({ ...plum, map: face.map, normalMap: face.normalMap, roughnessMap: face.roughnessMap, roughness: 0.62, normalScale: new THREE.Vector2(1, 1) })
   const plain = new THREE.MeshPhysicalMaterial({ ...plum })
@@ -257,6 +288,7 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   const sleeve = solid(sleeveGeometry(), plain, base)
   const free = 2
   await breathe()
+  if (dead()) { cleanup(); return null }
   const circuit = buildCircuit({ env: env.texture, high, reach: free + SLEEVE.end - SLEEVE.x, sleeveZ: SLEEVE.z })
   base.add(circuit.group)
   const lead = new Lead(circuit)
@@ -272,6 +304,7 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   const wave = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), waveMat)
   wave.position.set(-1.5, 0.2, 0.05)
   wave.renderOrder = 6
+  wave.raycast = () => {}
   base.add(wave)
 
   const pose = { open: 0, body: 1, warm: 1, yaw: 0, pitch: 0, roll: 0, slide: 0, apart: 0, lid: 0, lidTo: [0, 0, 0], pivot: [0, 0, 0], turn: [0, 0], band: [0, 0, 0], pod: [0, 0, 6, 0, 0, 0], cam: [0, 0, 34], look: [0, 0, 0] }
@@ -371,9 +404,7 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   let skipped = 0
   const ray = new THREE.Raycaster()
   if (dead()) {
-    env.dispose()
-    renderer.dispose()
-    renderer.forceContextLoss()
+    cleanup()
     return null
   }
   // Draw everything once, small and unseen, so nothing stutters when it first appears
@@ -384,6 +415,10 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   renderer.compile(scene, camera)
   renderer.render(scene, camera)
   await breathe()
+  if (dead()) {
+    cleanup()
+    return null
+  }
 
   return {
     circuit, pose, root,
@@ -391,6 +426,7 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
       Object.assign(pose, p)
     },
     resize(w, h, dpr) {
+      if (!w || !h) return
       size = [w, h, dpr]
       renderer.setPixelRatio(Math.min(dpr, cap))
       renderer.setSize(w, h, false)
@@ -444,22 +480,10 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
       }
       renderer.render(scene, camera)
     },
-    dispose() {
-      const seen = new Set()
-      scene.traverse((o) => {
-        o.geometry?.dispose()
-        for (const m of [o.material, o.customDepthMaterial].flat()) {
-          if (!m || seen.has(m)) continue
-          seen.add(m)
-          for (const v of Object.values(m)) if (v?.isTexture) v.dispose()
-          m.dispose()
-        }
-      })
-      bend.tex.dispose()
-      env.dispose()
-      key.shadow.map?.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
-    },
+    dispose: cleanup,
+  }
+  } catch (err) {
+    cleanup()
+    throw err
   }
 }
