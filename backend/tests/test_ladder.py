@@ -74,8 +74,9 @@ def test_one_low_reading_is_not_enough():
     assert level([36.8, 35.2, 36.8]) is None
 
 
-def test_a_lone_low_reading_is_acted_on():
-    assert level([35.5]) == "asha"
+def test_a_lone_low_reading_waits_for_confirmation():
+    assert level([35.5]) is None
+    assert level([35.5, 35.4]) == "asha"
 
 
 def test_below_35_is_referral():

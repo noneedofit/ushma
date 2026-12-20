@@ -86,6 +86,7 @@ def world(monkeypatch):
         for resource in template["Resources"].values():
             if resource["Type"] == "AWS::DynamoDB::Table":
                 props = json.loads(json.dumps(resource["Properties"]))
+                props.pop("TimeToLiveSpecification", None)
                 if "StreamSpecification" in props:
                     props["StreamSpecification"]["StreamEnabled"] = True
                 dynamodb.create_table(**props)
@@ -153,7 +154,7 @@ def test_alert_row_matches_the_contract(world):
     for temp in (36.9, 36.6):
         world.read(temp)
     row = common.table("alerts").scan()["Items"][0]
-    assert set(row) == {"babyId", "ts", "level", "reason", "tempC", "coldNight", "status"}
+    assert set(row) == {"babyId", "ts", "level", "reason", "tempC", "coldNight", "status", "ttl"}
     assert (row["level"], row["coldNight"], row["status"]) == ("coach", True, "open")
     assert row["tempC"] == Decimal("36.6")
 
@@ -226,6 +227,7 @@ def test_sms_failure_still_records_the_alert(world, monkeypatch):
         raise messages.BotoCoreError()
 
     monkeypatch.setattr(messages, "client", broken)
+    assert world.read(35.6) == {"batchItemFailures": []}
     assert world.read(35.5) == {"batchItemFailures": []}
     assert world.levels() == ["asha"]
 
