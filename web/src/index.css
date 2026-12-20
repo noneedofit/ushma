@@ -186,3 +186,8 @@ ol { list-style: none; padding: 0; }
 .scope button { min-height: 44px; color: rgba(255, 255, 255, 0.75); }
 .scope button.on { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .note.alarm { color: var(--rani); font-weight: 600; }
+
+/* Three-way language switch: plain words, the chosen one underlined */
+.lang button { background: none; border: 0; font: inherit; padding: 12px 4px; min-height: 48px; color: rgba(255, 255, 255, 0.7); cursor: pointer; }
+.lang button.on { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.lang { gap: 12px; }

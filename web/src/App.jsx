@@ -5,6 +5,8 @@ import AshaList from './views/AshaList'
 import BabyDetail from './views/BabyDetail'
 import FamilyPage from './views/FamilyPage'
 
+const LANGS = [['en', 'EN'], ['hi', 'हिंदी'], ['hl', 'Hinglish']]
+
 function useRoute() {
   const [hash, setHash] = useState(location.hash)
   useEffect(() => {
@@ -21,13 +23,16 @@ function useRoute() {
 
 export default function App() {
   const { view, id } = useRoute()
-  const [lang, setLang] = useState(() => new URLSearchParams(location.search).get('lang') || localStorage.ushmaLang || 'en')
+  const [lang, setLang] = useState(() => {
+    const l = new URLSearchParams(location.search).get('lang') || localStorage.ushmaLang
+    return STR[l] ? l : 'en'
+  })
   const [cooling, setCooling] = useState(false)
   const ctx = useMemo(() => ({ lang, t: STR[lang], setLang }), [lang])
   const t = STR[lang]
 
   useEffect(() => {
-    document.documentElement.lang = lang
+    document.documentElement.lang = lang === 'hi' ? 'hi' : lang === 'hl' ? 'hi-Latn' : 'en'
     localStorage.ushmaLang = lang
   }, [lang])
 
@@ -44,10 +49,13 @@ export default function App() {
               <span lang="hi">ऊष्मा</span>
             </a>
           )}
-          <button className="lang" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} aria-label="Switch language">
-            <span className={lang === 'en' ? 'on' : ''}>EN</span>
-            <span className={lang === 'hi' ? 'on' : ''}>हिन्दी</span>
-          </button>
+          <nav className="lang" aria-label="Language">
+            {LANGS.map(([k, label]) => (
+              <button key={k} className={lang === k ? 'on' : ''} aria-pressed={lang === k} onClick={() => setLang(k)} lang={k === 'hi' ? 'hi' : 'en'}>
+                {label}
+              </button>
+            ))}
+          </nav>
         </header>
 
         <main>

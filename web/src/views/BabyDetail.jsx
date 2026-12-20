@@ -39,7 +39,7 @@ function slipText(b, notes, en, hi) {
     `Danger signs: ${signsEn.length ? signsEn.join(', ') : 'none noted'}.`,
     `Skin-to-skin started: ${notes.kmc ? 'yes' : 'not recorded'}.`,
     '',
-    `रेफ़रल: ${b.name}, दिन ${b.dayOfLife}, ${b.weightKg} किग्रा, तापमान ${last?.tempC.toFixed(1)}°C। लक्षण: ${signsHi.length ? signsHi.join(', ') : 'कोई नहीं'}।`,
+    `रेफ़रल: ${b.name}, दिन ${b.dayOfLife}, ${Number(b.weightKg).toFixed(1)} किग्रा, तापमान ${last?.tempC.toFixed(1)}°C। लक्षण: ${signsHi.length ? signsHi.join(', ') : 'कोई नहीं'}।`,
   ]
     .filter((l) => l !== null)
     .join('\n')
