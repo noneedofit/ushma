@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "author": "Team DOSA2024",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-ds18b20", "id": "probe", "top": -80, "left": 130, "attrs": { "temperature": "37" } },
+    { "type": "wokwi-resistor", "id": "pullup", "top": 62, "left": 148, "rotate": 90, "attrs": { "value": "4700" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:3V3", "probe:VCC", "red", [ "h-14.4", "v-125", "h210", "v110" ] ],
+    [ "esp:GND.2", "probe:GND", "black", [] ],
+    [ "esp:4", "probe:DQ", "gold", [] ],
+    [ "pullup:1", "probe:VCC", "red", [] ],
+    [ "pullup:2", "probe:DQ", "gold", [ "v46", "h-36" ] ]
+  ],
+  "serialMonitor": { "display": "always" }
+}

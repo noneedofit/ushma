@@ -116,6 +116,8 @@ Parts: ESP32 dev board, DS18B20 waterproof probe, 4.7 kΩ resistor, USB cable.
 
 The sketch averages 3 samples per reading and applies the contact rule above. After 3 failed readings in a row (probe unplugged) it sends `contact:false` with the last good temperature, so the dashboard says "probe off" instead of going quiet. It sends nothing until NTP has set the clock (a 1970 timestamp would be ignored downstream), and it queues up to 120 readings while offline, sending them when it reconnects.
 
+No board? [wokwi/](wokwi/README.md) runs this circuit and the firmware's sensing code in a browser, without AWS.
+
 ## 5. Demo prop
 
 1. Probe in a cup of warm water (~37 °C, comfortably warm to a finger): readings sit near 37.
