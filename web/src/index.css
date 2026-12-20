@@ -146,6 +146,7 @@ ol { list-style: none; padding: 0; }
 .steps img { width: 88px; height: 88px; border-radius: 14px; flex: none; }
 .steps h2 { font-size: 18px; font-weight: 600; line-height: 1.25; }
 .steps p { color: var(--muted); font-size: 15.5px; line-height: 1.5; margin-top: 2px; }
+.fam-check { padding: 6px var(--pad) 28px; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
 
 .empty { padding: 80px var(--pad); color: var(--muted); }
 

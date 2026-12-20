@@ -89,6 +89,7 @@ export default function FamilyPage({ id }) {
           </li>
         ))}
       </ol>
+      <p className="fam-check">{t.check}</p>
     </section>
   )
 }
