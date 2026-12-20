@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { LangCtx, STR } from './i18n'
 import { demo, hasApi } from './data/api'
 import AshaList from './views/AshaList'
 import BabyDetail from './views/BabyDetail'
 import FamilyPage from './views/FamilyPage'
 import Night from './views/Night'
+
+const Band = lazy(() => import('./views/Band'))
 
 const LANGS = [['en', 'EN'], ['hi', 'हिंदी'], ['hl', 'Hinglish']]
 
@@ -58,6 +60,16 @@ export default function App() {
     return (
       <LangCtx.Provider value={ctx}>
         <Night onPhone={startDemo} langs={langs} />
+      </LangCtx.Provider>
+    )
+  }
+
+  if (view === 'band') {
+    return (
+      <LangCtx.Provider value={ctx}>
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#281438' }} />}>
+          <Band langs={langs} record={id === 'record'} />
+        </Suspense>
       </LangCtx.Provider>
     )
   }
