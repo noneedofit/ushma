@@ -53,17 +53,21 @@ class Decision:
 def decide(readings, alerts, cold_night, at, rules=REAL):
     """Return the alert to raise at time `at`, or None.
 
-    readings: skin-contact readings only, oldest first.
+    readings: skin-contact readings only, oldest first, going back to the start of
+        the window or to the latest coach alert, whichever is earlier.
     alerts: this baby's recent alerts, in any order.
     """
-    readings = [r for r in readings if at - rules.window <= r.at <= at]
+    history = [r for r in readings if r.at <= at]
+    readings = [r for r in history if at - rules.window <= r.at]
 
     # "On cold nights, act one step earlier": coach on a shorter trend or as soon
     # as the baby is below normal, and wait half as long before telling the ASHA.
     decision = (
         _below(readings, REFERRAL_BELOW, "referral", rules.confirm)
         or _below(readings, ASHA_BELOW, "asha", rules.confirm)
-        or _no_rise(readings, alerts, at, rules.no_rise / 2 if cold_night else rules.no_rise)
+        # Looks past the window, so a baby that warmed up and then went quiet isn't
+        # reported as having no reading since coaching.
+        or _no_rise(history, alerts, at, rules.no_rise / 2 if cold_night else rules.no_rise)
         or _falling(readings, 2 if cold_night else 3)
         or (_below(readings, NORMAL_FROM, "coach", 2) if cold_night or rules.coach_below_normal else None)
     )

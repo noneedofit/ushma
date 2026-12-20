@@ -195,6 +195,28 @@ def test_sweep_tells_asha_when_the_sensor_goes_quiet(world):
     assert world.texts[-1][0] == ASHA
 
 
+def test_recovered_baby_that_goes_quiet_is_not_escalated(world, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    for temp in (37.22, 36.87, 36.87):
+        world.read(temp, seconds=3)
+    assert world.levels() == ["coach"]
+    for _ in range(200):
+        world.read(37.0, seconds=3)
+    world.clock += timedelta(seconds=130)  # longer than the demo window
+    world.sweep()
+    assert world.levels() == ["coach"]
+
+
+def test_silence_after_coaching_still_escalates_in_demo_mode(world, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    for temp in (36.8, 36.2, 36.1):
+        world.read(temp, seconds=3)
+    assert world.levels() == ["coach"]
+    world.clock += timedelta(seconds=130)
+    world.sweep()
+    assert world.levels() == ["coach", "asha"]
+
+
 def test_placeholder_phones_are_never_texted(world):
     for temp in (34.8, 34.7):
         world.read(temp, baby="B02")
@@ -210,7 +232,19 @@ def test_email_carries_the_same_text_for_the_demo_baby_only(world, monkeypatch):
         world.read(temp, baby="B01")
     assert [topic for topic, _, _ in world.emails] == ["family-topic", "asha-topic"]
     assert [body for _, _, body in world.emails] == [text for _, text in world.texts]
-    assert all(s.isascii() and len(s) < 100 and "B01" in s for _, s, _ in world.emails)
+    assert [subject for _, subject, _ in world.emails] == ["Ushma: Aarohi is very cold, act now"] * 2
+
+
+def test_email_subject_is_readable_ascii_and_short():
+    levels = ("coach", "asha", "referral")
+    for name, shown in (("Aarohi", "Aarohi"), ("आरोही", "B01"), ("A" * 100, "B01"), ("A\nB", "B01")):
+        subjects = {messages.email_subject({"babyId": "B01", "name": name}, level) for level in levels}
+        assert len(subjects) == 3
+        assert all(s.startswith(f"Ushma: {shown} ") and s.isascii() and len(s) < 100 for s in subjects)
+
+
+def test_asha_audio_does_not_promise_an_sms():
+    assert not any("एस एम एस" in text for text in messages.SPEECH.values())
 
 
 def test_email_works_with_placeholder_phones(world, monkeypatch):

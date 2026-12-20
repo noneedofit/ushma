@@ -10,6 +10,9 @@ EventBridge, every 5 min ─>              ├─> DynamoDB ushma-alerts
                                          └─> Polly ─> S3: Hindi audio
 EventBridge, 17:00 IST ─> ushma-forecast ─> Open-Meteo ─> DynamoDB ushma-nights
 PC3 dashboard ─> API Gateway ─> ushma-api ─> DynamoDB
+
+Public demo only, SIMULATED data:
+EventBridge, every minute ─> ushma-heartbeat ─> IoT Core ─> PC1's ingest ─> ushma-readings
 ```
 
 | Path | What it is |
@@ -20,7 +23,9 @@ PC3 dashboard ─> API Gateway ─> ushma-api ─> DynamoDB
 | `src/messages.py` | Hindi SMS, email and audio scripts |
 | `src/forecast.py` | Nightly forecast job |
 | `src/api.py` | The three endpoints |
+| `src/heartbeat.py` | **Simulated** readings that keep the public demo alive |
 | `scripts/load_babies.py` | Loads `docs/seed.json` into `ushma-babies` |
+| `tools/alert_study.py` | Simulated study of false and missed alerts |
 
 ## The ladder
 
@@ -32,7 +37,7 @@ PC3 dashboard ─> API Gateway ─> ushma-api ─> DynamoDB
 
 - `contact:false` readings are ignored.
 - "No rise" doesn't count if the baby is back at 36.5°C or above.
-- If the sensor goes quiet after `coach`, the ASHA worker is told after the same wait.
+- If the sensor goes quiet after `coach`, the ASHA worker is told after the same wait, unless the last reading since the `coach` showed the baby warm again.
 - Each alert is its own row. The same level isn't repeated for 60 minutes; a higher level always goes out.
 - Readings more than 60 minutes old (queued offline) are stored but don't raise alerts.
 
@@ -48,6 +53,52 @@ SMS is built, but AWS won't send any until the team account is activated. Until 
 | `ushma-asha` | `asha` and `referral` |
 
 Only the demo baby sends email (`EMAIL_BABY` in `template.yaml`, set to `B01`). To receive alerts, subscribe an address in the SNS console (Create subscription > protocol Email) and confirm it from the inbox. Addresses are never stored in this repo.
+
+## Simulated heartbeat (public demo only)
+
+**This is made-up data, not monitoring.** All the babies are fictional. Never turn it on for a real baby: it would hide a silent sensor behind a normal temperature.
+
+Without it, the live site freezes whenever the simulator is closed. Once a minute, `ushma-heartbeat` finds each baby whose newest reading is at least 2 minutes old and publishes one healthy reading (36.9 to 37.1°C) to `ushma/readings/{babyId}`, so it takes the same path as a real device. Each baby updates every 2 to 3 minutes. Babies that the simulator or an ESP32 is reporting on are left alone.
+
+Switch it with the stack parameter `HeartbeatEnabled` (`true` or `false`, default `false`). `false` disables the schedule; no code change is needed.
+
+One known side effect in demo mode: starting the simulator can look like a small fall for a healthy baby. In a simulation, about 1 start in 17 gave one of the 14 healthy babies a false `coach`. For filming, start the simulator a few minutes early, or switch the heartbeat off.
+
+## Alert study (simulated, not clinical evidence)
+
+`tools/alert_study.py` asks how often the REAL rules cry wolf and what they miss. It imports the rules unchanged and replays made-up nights the way `alerts.py` does. Results: [`tools/alert_study_results.md`](tools/alert_study_results.md).
+
+The results are for the rules after the 20 December 2026 fix for false "No reading since coaching" alerts. The study was also run on the rules before that fix. Every figure for the live rules came out the same, because the fault showed up in demo mode, and the study uses the REAL rules. Set `STUDY_OLD_RULES=1` to replay the earlier rules.
+
+```powershell
+.venv\Scripts\python tools\alert_study.py
+```
+
+It takes about a minute on a fast computer, and the seed is fixed. `--quick` does a small check run.
+
+With a reading every 5 minutes and 0.05°C of noise, per baby per 100 twelve-hour nights:
+
+| Night | False `coach` | False `asha` | False `referral` |
+|---|---|---|---|
+| Normal | 225 | 60 | 24 |
+| Cold | 322 | 132 | 24 |
+
+At those settings, 0 to 0.2% of babies that truly fell below 36°C got no `asha` within an hour. For `referral` below 35°C it was 0 to 0.8% when they settled well below the limit, and 8.5 to 9.7% when they settled only 0.2°C below it.
+
+- **The rules cry wolf far too often for real use.** Nearly every healthy baby gets a false alert every night, and more noise makes it worse.
+- **Why:** three readings in a row that happen to fall 0.3°C count as cooling, so nappy changes, baths and noise set off `coach`. After that, 30 minutes without a rise becomes `asha`. Every false `referral` came from a loose probe. On cold nights, a probe that reads low also keeps a healthy baby "below 36.5".
+- **Missed cases** are mostly babies just below the limit on a probe that reads high. The datasheet allows ±0.5°C.
+
+| Assumption | Where it comes from |
+|---|---|
+| Each probe is off by a fixed amount, at most ±0.5°C; 0.0625°C steps | [DS18B20 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/DS18B20.pdf). Treating ±0.5 as 3 sigma is a **guess**. |
+| Healthy babies stay between 36.5 and 37.5°C | WHO normal range. The spread inside it is a **guess**. |
+| Daily drift of 0.05 to 0.15°C each way | **Guess**, guided by [a study of 17 preterm babies](https://www.nature.com/articles/pr2001106) |
+| A 60 to 120 minute rhythm of 0.03 to 0.10°C | [Reported for skin](https://www.nature.com/articles/s41598-024-60718-y); the size is a **guess** |
+| Baths cool by 0.3 to 0.9°C | **Guess**, guided by [a trial in 76 preterm babies](https://pmc.ncbi.nlm.nih.gov/articles/PMC11439445/) (mean fall 0.44°C with sponge bathing) |
+| Noise per reading, nappy changes (3 a night), loose probes (1 a night), cold-night effect, cooling speeds | **Guesses** |
+
+One change to consider: use the middle of the last three readings. In the study it cut false `coach` alerts by 15 to 39% and `asha` by 16 to 51%, and delayed `referral` by about 5 minutes. It did nothing for false `referral` alerts. That needs a better way to spot a loose probe. This change has not been made.
 
 ## Deploy
 

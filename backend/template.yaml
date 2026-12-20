@@ -12,9 +12,15 @@ Parameters:
     Type: String
     Default: ""
     Description: Leave empty to create ushma-readings here. If PC1's setup_iot.py already made it, give its stream ARN.
+  HeartbeatEnabled:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Sends SIMULATED healthy readings for any fictional baby that has gone quiet, so the public demo stays live. Never for real babies.
 
 Conditions:
   CreateReadings: !Equals [!Ref ReadingsStreamArn, ""]
+  HeartbeatOn: !Equals [!Ref HeartbeatEnabled, "true"]
 
 Globals:
   Function:
@@ -156,11 +162,13 @@ Resources:
             - Effect: Allow
               Action: [polly:SynthesizeSpeech]
               Resource: "*"
-            # An SMS to a phone number has no ARN, so it needs "*".
-            # That also covers the two email topics above.
             - Effect: Allow
               Action: [sns:Publish]
-              Resource: "*"
+              Resource: [!Ref FamilyTopic, !Ref AshaTopic]
+            # An SMS to a phone number has no ARN. This allows those and no other topic.
+            - Effect: Allow
+              Action: [sns:Publish]
+              NotResource: !Sub arn:${AWS::Partition}:sns:*:*:*
       Events:
         NewReading:
           Type: DynamoDB
@@ -178,6 +186,28 @@ Resources:
           Properties:
             Name: ushma-alert-sweep
             Schedule: rate(5 minutes)
+
+  # ---- SIMULATED data for the public demo. Not real monitoring. ----
+  HeartbeatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ushma-heartbeat
+      Description: SIMULATED readings that keep the public demo alive. Not real monitoring.
+      Handler: heartbeat.handler
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref BabiesTable}
+        - DynamoDBReadPolicy: {TableName: ushma-readings}
+        - Statement:
+            - Effect: Allow
+              Action: [iot:Publish]
+              Resource: !Sub arn:${AWS::Partition}:iot:${AWS::Region}:${AWS::AccountId}:topic/ushma/readings/*
+      Events:
+        EveryMinute:
+          Type: Schedule
+          Properties:
+            Name: ushma-heartbeat
+            Schedule: rate(1 minute)
+            State: !If [HeartbeatOn, ENABLED, DISABLED]
 
   # ---- API for the dashboard ----
   Api:

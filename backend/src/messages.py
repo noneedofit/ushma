@@ -19,7 +19,7 @@ log = logging.getLogger()
 PLACEHOLDER_PREFIX = "+910000"
 
 # PC3's Hindi family page, added to the end of every family SMS.
-FAMILY_LINK = " देखें: https://main.d1h52l5n9hml5m.amplifyapp.com/#/family/{babyId}"
+FAMILY_LINK = " परिवार गाइड देखें: https://main.d1h52l5n9hml5m.amplifyapp.com/#/family/{babyId}"
 
 # (level, who) -> SMS text
 SMS = {
@@ -34,12 +34,19 @@ SMS = {
 SPEECH = {
     ("coach", "family"): "नमस्ते, यह ऊष्मा है। आपके शिशु का तापमान गिर रहा है। घबराइए नहीं, अभी ये काम कीजिए। शिशु को अपनी छाती से, त्वचा से त्वचा लगाकर रखिए। सिर पर टोपी पहनाइए। ऊपर से कंबल ओढ़ लीजिए, पर शिशु का मुँह और नाक खुली रखिए। शिशु को स्तनपान कराइए। उसे ठंडी हवा से दूर रखिए।",
     ("asha", "family"): "नमस्ते, यह ऊष्मा है। आपके शिशु को अब भी गर्माहट की ज़रूरत है। उसे छाती से, त्वचा से त्वचा लगाए रखिए और स्तनपान कराते रहिए। हम आशा कार्यकर्ता को सूचना दे रहे हैं।",
-    ("asha", "asha"): "नमस्ते, यह ऊष्मा है। आपके क्षेत्र के एक शिशु को गर्माहट की ज़रूरत है। शिशु की जानकारी एस एम एस में है। कृपया परिवार से अभी संपर्क कीजिए।",
+    ("asha", "asha"): "नमस्ते, यह ऊष्मा है। आपके क्षेत्र के एक शिशु को गर्माहट की ज़रूरत है। शिशु की जानकारी संदेश में है। कृपया परिवार से अभी संपर्क कीजिए।",
     ("referral", "family"): "यह ऊष्मा है। आपके शिशु का शरीर बहुत ठंडा है। अभी एक सौ आठ पर कॉल कीजिए और शिशु को तुरंत अस्पताल ले जाइए। रास्ते में शिशु को छाती से, त्वचा से त्वचा लगाकर, ढककर रखिए।",
-    ("referral", "asha"): "यह ऊष्मा है। आपके क्षेत्र के एक शिशु का शरीर बहुत ठंडा है। उसे तुरंत अस्पताल भेजने की ज़रूरत है। शिशु की जानकारी एस एम एस में है। कृपया परिवार से अभी संपर्क कीजिए।",
+    ("referral", "asha"): "यह ऊष्मा है। आपके क्षेत्र के एक शिशु का शरीर बहुत ठंडा है। उसे तुरंत अस्पताल भेजने की ज़रूरत है। शिशु की जानकारी संदेश में है। कृपया परिवार से अभी संपर्क कीजिए।",
 }
 
 VOICE = "Kajal"  # neural, hi-IN
+
+# SNS subjects must be ASCII and under 100 characters, so the Hindi goes in the body.
+SUBJECT = {
+    "coach": "Ushma: {name} is getting cold, start skin-to-skin",
+    "asha": "Ushma: {name} is cold and needs help to warm up",
+    "referral": "Ushma: {name} is very cold, act now",
+}
 
 
 @lru_cache
@@ -83,13 +90,17 @@ def send_email(baby, level, who, text):
     if not topic or baby["babyId"] != os.environ.get("EMAIL_BABY"):
         return
     try:
-        # SNS subjects must be ASCII, so the Hindi goes in the body.
-        client("sns").publish(
-            TopicArn=topic, Subject=f"Ushma {level} alert: {baby['babyId']}", Message=text
-        )
+        client("sns").publish(TopicArn=topic, Subject=email_subject(baby, level), Message=text)
         log.info("%s %s email accepted by SNS for %s", baby["babyId"], level, who)
     except (ClientError, BotoCoreError):
         log.exception("%s %s email to %s FAILED", baby["babyId"], level, who)
+
+
+def email_subject(baby, level):
+    subject = SUBJECT[level].format(name=baby["name"])
+    if subject.isascii() and subject.isprintable() and len(subject) < 100:
+        return subject
+    return SUBJECT[level].format(name=baby["babyId"])
 
 
 def _audio_key(level, who):
