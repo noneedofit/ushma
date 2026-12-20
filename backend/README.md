@@ -5,7 +5,7 @@ Owner: PC2. See `docs/06-work-split.md` for the shared contract.
 Decides when a baby is at risk and tells the right person. Prototype, not a medical device.
 
 ```
-ushma-readings ─ stream ─> ushma-alerts ─┬─> SNS: Hindi SMS to family and ASHA worker
+ushma-readings ─ stream ─> ushma-alerts ─┬─> SNS: Hindi email (and SMS) to family and ASHA worker
 EventBridge, every 5 min ─>              ├─> DynamoDB ushma-alerts
                                          └─> Polly ─> S3: Hindi audio
 EventBridge, 17:00 IST ─> ushma-forecast ─> Open-Meteo ─> DynamoDB ushma-nights
@@ -17,14 +17,14 @@ PC3 dashboard ─> API Gateway ─> ushma-api ─> DynamoDB
 | `template.yaml` | Every AWS resource PC2 owns |
 | `src/ladder.py` | The alert rules, with no AWS code |
 | `src/alerts.py` | Runs the ladder on each new reading, and every 5 minutes |
-| `src/messages.py` | Hindi SMS and audio scripts |
+| `src/messages.py` | Hindi SMS, email and audio scripts |
 | `src/forecast.py` | Nightly forecast job |
 | `src/api.py` | The three endpoints |
 | `scripts/load_babies.py` | Loads `docs/seed.json` into `ushma-babies` |
 
 ## The ladder
 
-| Level | Ordinary night | Cold night (forecast min ≤ 8°C) | Who gets an SMS |
+| Level | Ordinary night | Cold night (forecast min ≤ 8°C) | Who is told |
 |---|---|---|---|
 | `coach` | Falls 0.3°C or more over 3+ readings | Over 2+ readings, or 2 readings below 36.5°C | Family |
 | `asha` | 2 readings below 36.0°C, or no rise 30 min after `coach` | Same, but 15 min | Family and ASHA worker |
@@ -37,6 +37,17 @@ PC3 dashboard ─> API Gateway ─> ushma-api ─> DynamoDB
 - Readings more than 60 minutes old (queued offline) are stored but don't raise alerts.
 
 **Demo mode** (`DemoMode=true`): the 30-minute wait becomes 5 seconds, one reading is enough for `asha` and `referral`, two readings below 36.5°C also count as `coach`, and levels can repeat after 2 minutes. Don't combine it with the simulator's `--step-minutes`.
+
+## Email alerts (while SMS is blocked)
+
+SMS is built, but AWS won't send any until the team account is activated. Until then, the same Hindi text goes out through two Amazon SNS email topics:
+
+| Topic | Gets |
+|---|---|
+| `ushma-family` | `coach`, `asha` and `referral`, each with a link to the baby's family page |
+| `ushma-asha` | `asha` and `referral` |
+
+Only the demo baby sends email (`EMAIL_BABY` in `template.yaml`, set to `B01`). To receive alerts, subscribe an address in the SNS console (Create subscription > protocol Email) and confirm it from the inbox. Addresses are never stored in this repo.
 
 ## Deploy
 
@@ -57,7 +68,7 @@ Use AWS CloudShell in the team account, region **Mumbai (ap-south-1)**. It alrea
    sam deploy --parameter-overrides DemoMode=true ReadingsStreamArn=$STREAM
    ```
 
-2. Verify both demo phones: SNS console > Text messaging (SMS) > Sandbox destination phone numbers. New accounts can only text verified numbers, and have a low monthly SMS spend limit.
+2. Subscribe the demo inboxes (see Email alerts above). Once the account can send SMS, also verify both demo phones: SNS console > Text messaging (SMS) > Sandbox destination phone numbers. New accounts can only text verified numbers, and have a low monthly SMS spend limit.
 
 3. Load the babies, with your team's phones on the baby you'll cool:
 
@@ -80,7 +91,7 @@ Use AWS CloudShell in the team account, region **Mumbai (ap-south-1)**. It alrea
    python simulator/simulate.py --transport dynamodb --cool B01 --cool-after 3
    ```
 
-   `ushma-alerts` should get `coach`, `asha` and `referral`, and both phones should get texts. If not, check the `ushma-alerts` function's CloudWatch logs.
+   `ushma-alerts` should get `coach`, `asha` and `referral`, and both inboxes should get emails (and both phones texts, once SMS works). If not, check the `ushma-alerts` function's CloudWatch logs.
 
 ## API (for PC3)
 
