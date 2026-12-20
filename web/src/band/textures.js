@@ -107,14 +107,6 @@ export function weave(size) {
   return { map: texture(color, size, size, { srgb: true }), normalMap: normalFrom(height, size, size, 1.5 * (size / 1024)) }
 }
 
-// Fine moulded grain, for silicone and ceramic
-export function grain(size, strength, scale = 0.5) {
-  const h = new Float32Array(size * size)
-  const p = size * scale
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) h[y * size + x] = noise(x * scale, y * scale, p, p) + 0.5 * noise(x * scale * 0.5, y * scale * 0.5, p / 2, p / 2)
-  return normalFrom(h, size, size, strength)
-}
-
 // Straight brushing: stretched noise. On the probe its uv runs around the disc.
 export function brushed(w, h, strength) {
   const a = new Float32Array(w * h)
