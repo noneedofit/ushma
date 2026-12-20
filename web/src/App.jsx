@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LangCtx, STR } from './i18n'
-import { demo, isLive } from './data/api'
+import { demo } from './data/api'
 import AshaList from './views/AshaList'
 import BabyDetail from './views/BabyDetail'
 import FamilyPage from './views/FamilyPage'
-import mark from './assets/art/ushma-ember-mark.svg'
 
 function useRoute() {
   const [hash, setHash] = useState(location.hash)
@@ -39,8 +38,7 @@ export default function App() {
       <div className={`app ${family ? 'is-family' : ''}`}>
         <header className="top">
           <a className="brand" href="#/">
-            <img src={mark} alt="" width="22" height="22" />
-            <span>{t.brand}</span>
+            <span lang="hi">ऊष्मा</span>
           </a>
           <button className="lang" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} aria-label="Switch language">
             <span className={lang === 'en' ? 'on' : ''}>EN</span>
@@ -52,9 +50,9 @@ export default function App() {
           {view === 'b' && id ? <BabyDetail id={id} /> : family ? <FamilyPage id={id || 'B01'} /> : <AshaList />}
         </main>
 
-        <footer className="foot">
-          <span className={`source ${isLive ? 'live' : ''}`}>{isLive ? t.liveApi : t.mock}</span>
-          {demo && !family && (
+        {!family && demo && <footer className="foot">
+          <span className="source">{t.mock}</span>
+          {(
             <button
               className="cool"
               onClick={() => {
@@ -71,8 +69,7 @@ export default function App() {
               {cooling ? t.reset : t.cool}
             </button>
           )}
-          <span className="proto">{t.prototype}</span>
-        </footer>
+        </footer>}
       </div>
     </LangCtx.Provider>
   )

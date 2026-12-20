@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { ackAlerts, getBaby, levelOf } from '../data/api'
 import { useT, hhmm } from '../i18n'
 import TempChart from './TempChart'
-import Filament from './Filament'
-import coreWarm from '../assets/art/thermal-core-warm.svg'
-import coreCold from '../assets/art/thermal-core-cooling.svg'
+import Ladder from './Filament'
+import { skyOf } from './AshaList'
 
 const SIGNS = ['feed', 'lethargic', 'coldFeet', 'breath']
 const DEMO_PHONE = import.meta.env.VITE_DEMO_FAMILY_PHONE
@@ -91,34 +90,39 @@ export default function BabyDetail({ id }) {
   }
 
   return (
-    <section className={`detail ${level === 3 ? 'is-referral' : ''}`}>
-      <a className="back" href="#/">
-        ‹ {t.back}
-      </a>
-
-      <div className="hero">
-        <img className="core" src={level ? coreCold : coreWarm} alt="" />
-        <div className="hero-text">
-          <h1>{b.name}</h1>
-          <p className="meta">{t.meta(b)}</p>
-          <p className={`big lvl${level}`}>{last ? `${last.tempC.toFixed(1)}°` : '–'}</p>
-          {level > 0 && <Filament level={level} />}
+    <section className="detail">
+      <div className={`sky ${skyOf(level)} detail-sky`}>
+        <a className="back" href="#/">
+          ‹ {t.back}
+        </a>
+        <div className="hero-row">
+          <div>
+            <h1>{b.name}</h1>
+            <p className="sky-meta">{t.meta(b)}</p>
+          </div>
+          <p className="hero-temp d">
+            <span>{last ? `${last.tempC.toFixed(1)}°` : '–'}</span>
+          </p>
         </div>
+        {level > 0 && <Ladder level={level} />}
+        {(level > 0 || fall >= 0.3) && last && (
+          <p className="finding">
+            {last.tempC.toFixed(1)}°C{fall >= 0.3 ? `, ${t.fall(fall, 3)}` : ''}
+            {b.coldNight && b.minTempC != null ? `. ${t.coldNight(b.minTempC)}` : ''}
+          </p>
+        )}
+        <p className="sky-meta">
+          {lastRaw && t.lastAt(hhmm(lastRaw.ts))}
+          {lastRaw?.battery > 0 && `, ${t.battery(lastRaw.battery).toLowerCase()}`}
+        </p>
+        {level > 0 && (
+          <button className="cta" onClick={visit}>
+            {t.visit}
+          </button>
+        )}
       </div>
 
-      <p className="facts">
-        {lastRaw && <span>{t.lastAt(hhmm(lastRaw.ts))}</span>}
-        {lastRaw?.battery > 0 && <span>{t.battery(lastRaw.battery)}</span>}
-        {b.coldNight && b.minTempC != null && <span className="frosty">{t.coldNight(b.minTempC)}</span>}
-      </p>
-
-      {(level > 0 || fall >= 0.3) && last && (
-        <p className="why">
-          <b>{t.trigger}</b> {last.tempC.toFixed(1)}°C{fall >= 0.3 ? `, ${t.fall(fall, 3)}` : ''}
-          {b.alerts[0] ? `. ${b.alerts[0].reason}` : ''}
-        </p>
-      )}
-
+      <div className="paper">
       <TempChart readings={b.readings} alerts={b.alerts} />
 
       {b.alerts.length > 0 && (
@@ -139,13 +143,7 @@ export default function BabyDetail({ id }) {
             )}
           </ol>
 
-          {level > 0 ? (
-            <button className="go" onClick={visit}>
-              {t.visit}
-            </button>
-          ) : (
-            handledAll && <p className="done">✓ {notes.visitAt ? t.visiting(hhmm(notes.visitAt)) : t.handled}</p>
-          )}
+          {level === 0 && handledAll && <p className="done">✓ {notes.visitAt ? t.visiting(hhmm(notes.visitAt)) : t.handled}</p>}
 
           {id === 'B01' && DEMO_PHONE && (
             <a className="call" href={`tel:${DEMO_PHONE}`}>
@@ -195,8 +193,9 @@ export default function BabyDetail({ id }) {
       )}
 
       <a className="famlink" href={`#/family/${b.babyId}`}>
-        {t.familyPage} ›
+        {t.familyPage}
       </a>
+      </div>
     </section>
   )
 }

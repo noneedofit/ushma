@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getBaby, levelOf } from '../data/api'
 import { useT, SPEECH } from '../i18n'
-import orb from '../assets/art/audio-voice-orb.svg'
 import skin from '../assets/art/kmc-skin-to-skin.svg'
 import cap from '../assets/art/kmc-cap-blanket.svg'
 import feed from '../assets/art/kmc-breastfeed.svg'
@@ -57,8 +56,10 @@ export default function FamilyPage({ id }) {
 
   return (
     <section className={`family lvl${level}`}>
-      <p className="fam-name">{b.name}</p>
-      <h1 className="fam-status">{t.fam[key]}</h1>
+      <div className={`sky ${level === 3 ? 'rani' : level ? 'ochre' : 'jamun'} fam-sky`}>
+        <p className="sky-meta">{b.name}</p>
+        <h1 className="fam-status">{t.fam[key]}</h1>
+      </div>
 
       {level === 3 && (
         <a className="sos" href="tel:108">
@@ -66,8 +67,8 @@ export default function FamilyPage({ id }) {
         </a>
       )}
 
-      <button className={`orb ${playing ? 'on' : ''}`} onClick={play}>
-        <img src={orb} alt="" />
+      <button className={`voice ${playing ? 'on' : ''}`} onClick={play}>
+        <span className="disc">{playing ? '❚❚' : '▶'}</span>
         <span>{playing ? t.stop : t.listen}</span>
       </button>
 
@@ -76,7 +77,9 @@ export default function FamilyPage({ id }) {
           <li key={title}>
             <img src={ART[i]} alt="" />
             <div>
-              <h2>{title}</h2>
+              <h2>
+                {i + 1}. {title}
+              </h2>
               <p>{body}</p>
             </div>
           </li>

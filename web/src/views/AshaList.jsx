@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { listBabies, levelOf } from '../data/api'
-import { useT } from '../i18n'
-import Filament from './Filament'
-import horizon from '../assets/art/winter-night-horizon.svg'
-import frost from '../assets/art/frost-crystal.svg'
+import { ackAlerts, listBabies, levelOf } from '../data/api'
+import { useT, hhmm } from '../i18n'
+import Ladder from './Filament'
 
 const LEVELS = ['coach', 'asha', 'referral']
 const STALE_MIN = 15
@@ -25,117 +23,146 @@ function order(a, b) {
   return (x.r?.tempC ?? 99) - (y.r?.tempC ?? 99)
 }
 
+export const skyOf = (level) => (level === 3 ? 'rani' : level === 2 ? 'ochre' : 'jamun')
+
 export default function AshaList() {
   const { t } = useT()
   const [babies, setBabies] = useState(null)
-  const [toast, setToast] = useState(null)
+  const [visit, setVisit] = useState(null)
+  const [swap, setSwap] = useState(false)
   const prev = useRef({})
   const rows = useRef({})
   const tops = useRef({})
 
+  const load = async () => {
+    const list = (await listBabies()).sort(order)
+    for (const b of list) prev.current[b.babyId] = levelOf(b.openAlerts)
+    setBabies(list)
+  }
+
   useEffect(() => {
-    let alive = true
-    const load = async () => {
-      try {
-        const list = (await listBabies()).sort(order)
-        if (!alive) return
-        for (const b of list) {
-          const lvl = levelOf(b.openAlerts)
-          if (prev.current[b.babyId] != null && lvl > prev.current[b.babyId]) {
-            setToast({ key: Date.now(), name: b.name, level: LEVELS[lvl - 1] })
-          }
-          prev.current[b.babyId] = lvl
-        }
-        setBabies(list)
-      } catch (e) {
-        console.error(e)
-      }
-    }
-    load()
-    const iv = setInterval(load, 3000)
-    return () => {
-      alive = false
-      clearInterval(iv)
-    }
+    load().catch(console.error)
+    const iv = setInterval(() => load().catch(console.error), 3000)
+    return () => clearInterval(iv)
   }, [])
 
-  useEffect(() => {
-    if (!toast) return
-    const id = setTimeout(() => setToast(null), 4200)
-    return () => clearTimeout(id)
-  }, [toast])
-
-  // FLIP: a row that moves up glides there instead of jumping.
+  // FLIP: a row that moves glides instead of jumping.
   useLayoutEffect(() => {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     for (const [id, el] of Object.entries(rows.current)) {
       if (!el) continue
       const top = el.getBoundingClientRect().top + scrollY
       const before = tops.current[id]
       tops.current[id] = top
-      if (before == null || before === top || reduce) continue
-      el.animate([{ transform: `translateY(${before - top}px)` }, { transform: 'none' }], {
-        duration: 520,
-        easing: 'cubic-bezier(.2,1.2,.3,1)',
-      })
+      if (before != null && before !== top)
+        el.animate([{ transform: `translateY(${before - top}px)` }, { transform: 'none' }], {
+          duration: 480,
+          easing: 'cubic-bezier(.05,.7,.1,1)',
+        })
     }
   })
 
-  if (!babies) return <div className="loading" />
+  if (!babies) return <div className="sky jamun loading" />
 
-  const cold = [...new Set(babies.filter((b) => b.coldNight).map((b) => b.district))]
+  const urgent = babies.filter((b) => rowState(b).level >= 2)
+  if (swap && urgent.length > 1) urgent.reverse()
+  const hero = urgent[0]
+  const second = urgent[1]
+  const rest = babies.filter((b) => b !== hero && b !== second)
+  const heroLevel = hero ? rowState(hero).level : 0
+  const cold = babies.filter((b) => b.coldNight)
+  const coldLine = [...new Map(cold.map((b) => [b.district, `${b.district} ${b.minTempC}°`])).values()].join(', ')
+
+  const onVisit = async () => {
+    const top = hero.openAlerts[0]
+    const at = new Date().toISOString()
+    localStorage[`ushma.notes.${hero.babyId}`] = JSON.stringify({
+      ...JSON.parse(localStorage[`ushma.notes.${hero.babyId}`] || '{}'),
+      visitAt: at,
+    })
+    setVisit({ name: hero.name, asha: hero.ashaName, at })
+    await ackAlerts(hero.babyId, top.ts)
+    await load()
+  }
+
+  const vr = hero && hero.latestReading
+  const first = hero && hero.openAlerts.at(-1)
+  const mins = first && vr ? Math.max(1, Math.round((Date.parse(vr.ts) - Date.parse(first.ts)) / 60e3)) : 0
+  const drop = first && vr && first.tempC != null ? +(first.tempC - vr.tempC).toFixed(1) : 0
 
   return (
     <section className="list">
-      <div className="sky" style={{ backgroundImage: `url(${horizon})` }}>
-        <h1>{t.tonight}</h1>
-        {cold.length > 0 && (
-          <p className="coldwave">
-            <img src={frost} alt="" width="16" height="16" />
-            {t.coldWave(cold.join(', '))}
-          </p>
+      <div className={`sky ${skyOf(heroLevel)}`}>
+        {coldLine && <p className="sky-cold">{t.coldLine(coldLine)}</p>}
+
+        {hero ? (
+          <div className="hero-alert" key={hero.babyId}>
+            <a className="hero-row" href={`#/b/${hero.babyId}`}>
+              <div>
+                <h1>{hero.name}</h1>
+                <p className="sky-meta">{t.meta(hero)}</p>
+                <p className="sky-meta">{t.alertAt(hhmm(hero.openAlerts[0].ts))}</p>
+              </div>
+              <div className="hero-temp">
+                <span>{vr.tempC.toFixed(1)}°</span>
+                {drop > 0 && <small>{t.drop(drop, mins)}</small>}
+              </div>
+            </a>
+            <Ladder level={heroLevel} />
+            <button className="cta" onClick={onVisit}>
+              {t.visit}
+            </button>
+            {second && (
+              <button className="second" onClick={() => setSwap((s) => !s)}>
+                <span>
+                  <b>{second.name}</b> {t.meta(second)}
+                </span>
+                <span className="t">{second.latestReading.tempC.toFixed(1)}°</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="calm">
+            {visit && <p className="visiting">✓ {t.visitingBy(visit.asha, visit.name, hhmm(visit.at))}</p>}
+            <h1>{(() => {
+              const warm = babies.filter((b) => { const x = rowState(b); return x.level === 0 && !x.warn }).length
+              return warm === babies.length ? t.calm(warm) : t.calmOf(warm, babies.length)
+            })()}</h1>
+          </div>
         )}
       </div>
 
-      <ol className="rows">
-        {babies.map((b) => {
+      <ol className="sheet">
+        {rest.map((b) => {
           const s = rowState(b)
-          const open = b.openAlerts[0]
-          const cls = s.level === 3 ? 'referral' : s.level === 2 ? 'asha' : s.level === 1 ? 'coach' : ''
+          const note =
+            s.level === 1
+              ? { c: 'genda', x: t.coachedAt(hhmm(b.openAlerts[0].ts)) }
+              : !s.r
+                ? { c: 'muted', x: t.noReading }
+                : s.probeOff
+                  ? { c: 'muted', x: t.probeOff }
+                  : s.stale
+                    ? { c: 'muted', x: t.stale(s.mins) }
+                    : null
           return (
-            <li key={b.babyId} ref={(el) => (rows.current[b.babyId] = el)} className={`row ${cls}`}>
+            <li key={b.babyId} ref={(el) => (rows.current[b.babyId] = el)}>
               <a href={`#/b/${b.babyId}`}>
                 <div className="who">
-                  <span className="name">
-                    {b.name}
-                    {b.coldNight && <img className="flake" src={frost} alt="" width="13" height="13" />}
-                  </span>
+                  <span className="name">{b.name}</span>
                   <span className="meta">{t.meta(b)}</span>
-                  {s.level > 0 && <Filament level={s.level} />}
-                  {s.warn && (
-                    <span className="warn">{!s.r ? t.noReading : s.probeOff ? t.probeOff : t.stale(s.mins)}</span>
-                  )}
+                  {note && <span className={`note ${note.c}`}>{note.x}</span>}
                 </div>
-                <div className="temp">
-                  {s.r && !s.probeOff ? (
-                    <>
-                      {s.r.tempC.toFixed(1)}°{open && <span className="arrow">↓</span>}
-                    </>
-                  ) : (
-                    <span className="dash">–</span>
-                  )}
-                </div>
+                <span className={`temp ${s.level === 1 ? 'genda' : ''} ${s.warn ? 'muted' : ''}`}>
+                  {s.r && !s.probeOff ? `${s.r.tempC.toFixed(1)}°` : '–'}
+                </span>
               </a>
             </li>
           )
         })}
       </ol>
-
-      {toast && (
-        <div key={toast.key} className={`toast ${toast.level}`} role="status">
-          <strong>{toast.name}</strong> {t.sent[toast.level]}
-        </div>
-      )}
     </section>
   )
 }
+
+export { LEVELS }

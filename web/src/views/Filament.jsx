@@ -1,17 +1,16 @@
 import { useT } from '../i18n'
 
-// Three thin bars, Coached -> ASHA -> Referral, lit up to the current level.
-export default function Filament({ level }) {
+// Coached -> ASHA alerted -> Referral. Reached steps are bright, the current one underlined.
+export default function Ladder({ level }) {
   const { t } = useT()
   const keys = ['coach', 'asha', 'referral']
   return (
-    <span className="filament" aria-label={t.rung[keys[level - 1]]}>
+    <ol className="ladder" aria-label={t.rung[keys[level - 1]]}>
       {keys.map((k, i) => (
-        <span key={k} className={`seg ${k} ${i < level ? 'lit' : ''}`}>
-          <i />
-          <b>{t.rung[k]}</b>
-        </span>
+        <li key={k} className={i < level ? (i === level - 1 ? 'now' : 'done') : ''}>
+          {t.rung[k]}
+        </li>
       ))}
-    </span>
+    </ol>
   )
 }
