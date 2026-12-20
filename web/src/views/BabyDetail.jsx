@@ -67,7 +67,7 @@ export default function BabyDetail({ id }) {
     }
   }, [id])
 
-  if (err) return <p className="empty">{err}</p>
+  if (err && !b) return <p className="empty">{t.loadFail}</p>
   if (!b) return <div className="loading" />
 
   const level = levelOf(b.alerts)

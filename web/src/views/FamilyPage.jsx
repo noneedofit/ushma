@@ -30,7 +30,7 @@ export default function FamilyPage({ id }) {
     }
   }, [id])
 
-  if (!b) return <div className="loading" />
+  if (!b) return <div className="sky jamun fam-sky loading" />
   const skin = lastSkin(b.readings)
   const level = Math.max(levelOf(b.alerts), tempLevel(skin?.tempC))
   const key = KEYS[level]

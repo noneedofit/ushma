@@ -31,6 +31,7 @@ export default function AshaList() {
   const { t, lang } = useT()
   let [babies, setBabies] = useState(null)
   const [swap, setSwap] = useState(false)
+  const [down, setDown] = useState(false)
   // The ASHA sees her own babies; the block nurse (ANM) can widen to every ASHA.
   const [scope, setScope] = useState(() => localStorage.ushmaScope || 'mine')
   useEffect(() => { localStorage.ushmaScope = scope }, [scope])
@@ -43,12 +44,13 @@ export default function AshaList() {
   }
 
   useEffect(() => {
-    load().catch(console.error)
-    const iv = setInterval(() => load().catch(console.error), 3000)
+    const run = () => load().then(() => setDown(false), () => setDown(true))
+    run()
+    const iv = setInterval(run, 3000)
     return () => clearInterval(iv)
   }, [])
 
-  // FLIP: a row that moves glides instead of jumping.
+  // FLIP: a row that moves glides instead of jumping. Runs only when the data changes.
   useLayoutEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     for (const [id, el] of Object.entries(rows.current)) {
@@ -62,9 +64,9 @@ export default function AshaList() {
           easing: 'cubic-bezier(.05,.7,.1,1)',
         })
     }
-  })
+  }, [babies])
 
-  if (!babies) return <div className="sky jamun loading" />
+  if (!babies) return <div className="sky jamun loading">{down && <p className="sky-warn">{t.loadFail}</p>}</div>
   const me = babies.find((b) => b.babyId === 'B01')?.ashaName
   const all = babies
   babies = (scope === 'mine' && me ? all.filter((b) => b.ashaName === me) : all).map((b) => locBaby(b, lang))
@@ -102,6 +104,7 @@ export default function AshaList() {
             <button className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')}>{t.allAsha}</button>
           </div>
         )}
+        {down && <p className="sky-warn">{t.offline}</p>}
         {coldLine && <p className="sky-cold">{t.coldLine(coldLine)}</p>}
 
         {hero ? (
