@@ -97,7 +97,7 @@ flowchart LR
 | `asha` | 2 readings < 36.0°C, or no rise 30 min after `coach` | Same, with 15 min wait | Hindi alert to family and ASHA worker; baby moves to top of ASHA dashboard |
 | `referral` | 2 readings < 35.0°C | Same | Urgent Hindi referral alert (call 108) to family and ASHA worker |
 
-- Readings with `contact: false` (probe off skin, outside 30–42°C) are stored for visibility but ignored by the alert ladder.
+- Readings with `contact: false` (probe off skin, outside 25–42°C) are stored for visibility but ignored by the alert ladder.
 - A 5-minute EventBridge sweep catches sensors that go quiet after `coach`, escalating to the ASHA worker after the same wait window.
 - Readings queued offline for more than 60 minutes are stored as history without firing stale alarms.
 - All Hindi alert texts and Polly audio scripts are fixed text based on WHO/NHM warm-chain guidance; no LLM generates medical advice.
