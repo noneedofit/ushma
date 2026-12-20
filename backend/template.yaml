@@ -1,0 +1,206 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Ushma backend (PC2) - forecast job, alert ladder, Hindi messages, API
+
+Parameters:
+  DemoMode:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Shortens the 30-minute "no rise" wait to 5 seconds and acts on single readings.
+  ReadingsStreamArn:
+    Type: String
+    Default: ""
+    Description: Leave empty to create ushma-readings here. If PC1's setup_iot.py already made it, give its stream ARN.
+
+Conditions:
+  CreateReadings: !Equals [!Ref ReadingsStreamArn, ""]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: src/
+    MemorySize: 512
+    Timeout: 60
+    Environment:
+      Variables:
+        AUDIO_BUCKET: !Ref AudioBucket
+
+Resources:
+  # ---- Tables from the shared contract ----
+  BabiesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ushma-babies
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: babyId, AttributeType: S}
+      KeySchema:
+        - {AttributeName: babyId, KeyType: HASH}
+
+  ReadingsTable:
+    Type: AWS::DynamoDB::Table
+    Condition: CreateReadings
+    Properties:
+      TableName: ushma-readings
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: babyId, AttributeType: S}
+        - {AttributeName: ts, AttributeType: S}
+      KeySchema:
+        - {AttributeName: babyId, KeyType: HASH}
+        - {AttributeName: ts, KeyType: RANGE}
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
+
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ushma-alerts
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: babyId, AttributeType: S}
+        - {AttributeName: ts, AttributeType: S}
+      KeySchema:
+        - {AttributeName: babyId, KeyType: HASH}
+        - {AttributeName: ts, KeyType: RANGE}
+
+  NightsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ushma-nights
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: district, AttributeType: S}
+        - {AttributeName: date, AttributeType: S}
+      KeySchema:
+        - {AttributeName: district, KeyType: HASH}
+        - {AttributeName: date, KeyType: RANGE}
+
+  # ---- Hindi audio. Files under audio/ are public; they hold generic advice only. ----
+  AudioBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ushma-audio-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: ["*"]
+            AllowedMethods: [GET, HEAD]
+            AllowedHeaders: ["*"]
+
+  AudioBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AudioBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub ${AudioBucket.Arn}/audio/*
+
+  # ---- Nightly forecast job ----
+  ForecastFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ushma-forecast
+      Handler: forecast.handler
+      Timeout: 180
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref BabiesTable}
+        - DynamoDBWritePolicy: {TableName: !Ref NightsTable}
+      Events:
+        Evening:
+          Type: Schedule
+          Properties:
+            Name: ushma-nightly-forecast
+            Schedule: cron(30 11 * * ? *) # 17:00 IST
+
+  # ---- Alert ladder ----
+  AlertsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ushma-alerts
+      Handler: alerts.handler
+      Environment:
+        Variables:
+          DEMO_MODE: !Ref DemoMode
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref BabiesTable}
+        - DynamoDBReadPolicy: {TableName: ushma-readings}
+        - DynamoDBReadPolicy: {TableName: !Ref NightsTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref AlertsTable}
+        - S3CrudPolicy: {BucketName: !Ref AudioBucket}
+        - Statement:
+            - Effect: Allow
+              Action: [polly:SynthesizeSpeech]
+              Resource: "*"
+            # An SMS to a phone number has no ARN, so it needs "*".
+            # The Deny keeps this function from publishing to any topic.
+            - Effect: Allow
+              Action: [sns:Publish]
+              Resource: "*"
+            - Effect: Deny
+              Action: [sns:Publish]
+              Resource: !Sub arn:${AWS::Partition}:sns:*:*:*
+      Events:
+        NewReading:
+          Type: DynamoDB
+          Properties:
+            Stream: !If [CreateReadings, !GetAtt ReadingsTable.StreamArn, !Ref ReadingsStreamArn]
+            StartingPosition: LATEST
+            BatchSize: 25
+            MaximumRetryAttempts: 3
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"eventName": ["INSERT"]}'
+        Sweep:
+          Type: Schedule
+          Properties:
+            Name: ushma-alert-sweep
+            Schedule: rate(5 minutes)
+
+  # ---- API for the dashboard ----
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Name: ushma-api
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST]
+        AllowHeaders: [content-type]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ushma-api
+      Handler: api.handler
+      Timeout: 20
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref BabiesTable}
+        - DynamoDBReadPolicy: {TableName: ushma-readings}
+        - DynamoDBReadPolicy: {TableName: !Ref NightsTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref AlertsTable}
+      Events:
+        ListBabies:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /babies, Method: GET}
+        GetBaby:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: "/babies/{id}", Method: GET}
+        AckAlert:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: "/alerts/{babyId}/{ts}/ack", Method: POST}
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for PC3's dashboard
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com
