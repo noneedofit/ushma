@@ -9,7 +9,7 @@ from urllib.parse import unquote
 
 from boto3.dynamodb.conditions import Attr, Key
 
-from common import all_babies, get_night, now, query_all, table, to_ts
+from common import all_babies, from_ts, get_night, now, query_all, table, to_ts
 from messages import family_audio_url
 
 PRIVATE = {"familyPhone", "ashaPhone"}
@@ -64,6 +64,12 @@ def get_baby(baby_id):
 
 def ack(baby_id, ts):
     """Acknowledge every open alert for this baby up to and including ts."""
+    if not table("babies").get_item(Key={"babyId": baby_id}).get("Item"):
+        return reply(404, {"error": f"No baby {baby_id}"})
+    try:
+        ts = to_ts(from_ts(ts))
+    except ValueError:
+        return reply(400, {"error": f"Invalid ts {ts!r}"})
     open_alerts = find_open(Key("babyId").eq(baby_id) & Key("ts").lte(ts))
     for alert in open_alerts:
         table("alerts").update_item(
