@@ -67,7 +67,7 @@ export class Bend {
     this.data = new Float32Array(N * 4)
     this.tex = new THREE.DataTexture(this.data, N, 1, THREE.RGBAFormat, THREE.FloatType)
     this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter
-    this.uniforms = { uPath: { value: this.tex }, uPathS: { value: new THREE.Vector3(S0, S1, N) } }
+    this.uniforms = { uPath: { value: this.tex }, uPathS: { value: new THREE.Vector3(S0, S1, N) }, uBulge: { value: new THREE.Vector2(0, 0) } }
     this.open = -1
     this.set(0)
   }
@@ -138,7 +138,9 @@ export function rigidToFlat(x, y, z) {
 }
 
 const HEAD = /* glsl */ `
-uniform sampler2D uPath; uniform vec3 uPathS;
+uniform sampler2D uPath; uniform vec3 uPathS; uniform vec2 uBulge;
+// the cloth lifts as the probe passes underneath it
+float bulge(vec3 p){ vec2 d = vec2(p.x-uBulge.x, p.y); return uBulge.y*exp(-dot(d,d)*1.7)*smoothstep(.1,.2,p.z+.011*p.y*p.y); }
 vec3 pathAt(float s){
   float f = clamp((s-uPathS.x)/(uPathS.y-uPathS.x),0.,1.)*(uPathS.z-1.);
   float i = min(floor(f), uPathS.z-2.);
@@ -153,10 +155,11 @@ export function bendMaterial(mat, bend, extra) {
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
-        { float a = pathAt(position.x).z; float c = cos(a), q = sin(a);
+        { if (uBulge.y > 0.) { float b = bulge(position)*3.4; objectNormal = normalize(objectNormal + vec3(b*(position.x-uBulge.x), b*position.y, 0.)); }
+          float a = pathAt(position.x).z; float c = cos(a), q = sin(a);
           objectNormal = vec3(c*objectNormal.x + q*objectNormal.z, objectNormal.y, -q*objectNormal.x + c*objectNormal.z); }`,
       )
-      .replace('#include <begin_vertex>', `vec3 pb = pathAt(position.x); vec3 transformed = vec3(pb.x + sin(pb.z)*position.z, position.y, pb.y + cos(pb.z)*position.z);`)
+      .replace('#include <begin_vertex>', `vec3 pb = pathAt(position.x); float pn = position.z + bulge(position); vec3 transformed = vec3(pb.x + sin(pb.z)*pn, position.y, pb.y + cos(pb.z)*pn);`)
     extra?.(sh)
   }
   mat.customProgramCacheKey = () => 'bend' + (extra ? extra.name : '')

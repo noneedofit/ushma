@@ -114,6 +114,41 @@ export function podGeometry(detail) {
 }
 export const lidHeight = (x, y) => podSkin(Math.hypot(x, y) / podOutline(Math.atan2(y, x))) + arch(x)
 
+// The moulded sleeve where the lead leaves the pod: a soft taper with three shallow rings
+export const SLEEVE = { x: 2.16, end: 2.84, z: arch(2.3) + 0.005 }
+export function sleeveGeometry() {
+  const p = []
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60
+    const ring = t > 0.36 && t < 0.86 ? 0.012 * Math.cos(((t - 0.36) / 0.5) * Math.PI * 6) : 0
+    const r = lerp(0.27, 0.19, smooth(0, 0.8, t)) + ring
+    p.push(new THREE.Vector2(r * Math.sqrt(1 - clamp((t - 0.9) / 0.1) ** 2 * 0.35), t * (SLEEVE.end - SLEEVE.x)))
+  }
+  p.push(new THREE.Vector2(0.12, SLEEVE.end - SLEEVE.x))
+  const g = new THREE.LatheGeometry(p, 40)
+  g.rotateZ(-Math.PI / 2)
+  g.scale(1, 1, 0.5)
+  g.computeVertexNormals()
+  return g.translate(SLEEVE.x, 0, SLEEVE.z)
+}
+
+// What seals the probe from behind, and holds the end of its lead
+export const TAIL = [0.92, 0, -0.11]
+export function probeBack() {
+  const p = [[1e-4, -0.2], [0.4, -0.2], [0.5, -0.185], [0.555, -0.15], [0.57, -0.1], [0.565, -0.05]].map(([x, y]) => new THREE.Vector2(x, y))
+  const puck = new THREE.LatheGeometry(p, 72)
+  puck.rotateX(Math.PI / 2)
+  const q = []
+  for (let i = 0; i <= 30; i++) q.push(new THREE.Vector2(lerp(0.24, 0.185, smooth(0.2, 1, i / 30)), 0.4 + (i / 30) * 0.53))
+  q.push(new THREE.Vector2(0.12, 0.93))
+  const neck = new THREE.LatheGeometry(q, 36)
+  neck.rotateZ(-Math.PI / 2)
+  neck.scale(1, 1, 0.42)
+  neck.computeVertexNormals()
+  neck.translate(0, 0, TAIL[2])
+  return [puck, neck]
+}
+
 // Probe: a shallow steel cap with a rolled edge. Axis +z is the face that touches the skin.
 export const PROBE_R = 0.6
 export function probeGeometry() {
