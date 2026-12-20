@@ -1,7 +1,7 @@
 // Moves the story: scroll, swipe, keys, drag and hold in; poses, labels and village out.
 // It draws only while something is moving.
 import { clamp, lerp, smooth } from './bend'
-import { RECORD_SECONDS, poseAt, pulse, record } from './story'
+import { poseAt, pulse, record } from './story'
 
 const WAIT = 5 // seconds without warmth before the ASHA is told, as on #/night
 const SPARK = 1.5
@@ -12,9 +12,8 @@ export function play({ host, stage, recording, onState }) {
   const area = $('.stage')
   const village = $('.village')
   const main = $('main')
-  const arc = $('.arc')
   const spark = $('.spark')
-  const labels = ['esp', 'resistor', 'probe'].map((k) => ({ k, el: $(`.label.${k}`), line: $(`.lines .${k}`) }))
+  const labels = (recording ? [] : ['esp', 'resistor', 'probe']).map((k) => ({ k, el: $(`.label.${k}`), line: $(`.lines .${k}`) }))
   const offs = []
   const on = (el, type, fn, opts) => {
     el.addEventListener(type, fn, opts)
@@ -31,9 +30,12 @@ export function play({ host, stage, recording, onState }) {
   let waited = 0
   let flown = -1
   let holding = false
+  let resting = false // a hand still down after the baby is warm
+  let deaf = 0
   let beat = 0
   let grab = null
   let snap = 0
+  let way = 0
   let clock = 0
   let started = 0
   let raf = 0
@@ -42,6 +44,7 @@ export function play({ host, stage, recording, onState }) {
   let size = [1, 1]
   let one = false
   let seen = ''
+  let seenVillage = null
 
   const tell = (part) => {
     const s = { moment: Math.round(recording ? p : goal), phase, part: one ? part : 'all', one, holding }
@@ -59,6 +62,8 @@ export function play({ host, stage, recording, onState }) {
       slow = lerp(slow, now - last, 0.05)
       if (slow > 27 && stage.lower()) slow = 0
     }
+    // the story's own waits keep real time, even where frames are slow
+    const real = last ? Math.min(0.5, (now - last) / 1000) : dt
     last = now
     clock += dt
 
@@ -72,12 +77,12 @@ export function play({ host, stage, recording, onState }) {
       fly = r.spark > 0 ? r.spark : -1
       beat = Math.max(0, r.pulse)
     } else {
-      step(dt)
+      step(dt, real)
       w = warm
       fly = flown
     }
 
-    const pose = poseAt(p, size[0] / size[1])
+    const pose = poseAt(p, size[0] / size[1], recording)
     const calm = still.matches
     if (!calm) {
       pose.yaw += Math.sin(clock * 0.31) * 0.075 * pose.drift
@@ -91,14 +96,21 @@ export function play({ host, stage, recording, onState }) {
     stage.set(pose)
     stage.render()
 
-    village.style.opacity = pose.working
-    if (main) main.style.opacity = pose.words
     const cold = 1 - w
-    village.style.setProperty('--window', `rgb(${[[255, 150], [222, 170], [132, 205]].map(([a, b]) => Math.round(lerp(a, b, cold)))})`)
-    village.style.setProperty('--hearth', 1 - 0.88 * cold)
+    const look = pose.working ? [pose.working.toFixed(3), cold.toFixed(3)].join() : ''
+    if (look !== seenVillage) {
+      // its blur is costly to repaint, so touch it only when it changes
+      village.style.visibility = look ? 'visible' : 'hidden'
+      village.style.opacity = pose.working
+      village.style.setProperty('--window', `rgb(${[[255, 150], [222, 170], [132, 205]].map(([a, b]) => Math.round(lerp(a, b, cold)))})`)
+      village.style.setProperty('--hearth', 1 - 0.88 * cold)
+      seenVillage = look
+    }
+    if (main) main.style.opacity = pose.words
     village.classList.toggle('lit', fly >= 0.94)
     if (fly >= 0 && fly < 1 && !calm) {
       const e = fly < 0.5 ? 2 * fly * fly : 1 - 2 * (1 - fly) ** 2
+      const arc = $(size[0] < size[1] * 0.8 ? '.arc.tall' : '.arc.wide')
       const q = arc.getPointAtLength(arc.getTotalLength() * e)
       spark.setAttribute('transform', `translate(${q.x} ${q.y})`)
       spark.setAttribute('opacity', smooth(0, 0.06, fly))
@@ -111,10 +123,10 @@ export function play({ host, stage, recording, onState }) {
     else last = 0
   }
 
-  function step(dt) {
+  function step(dt, real) {
     if (snap && performance.now() > snap) {
       snap = 0
-      goal = clamp(goal > p ? Math.ceil(goal - 0.08) : Math.floor(goal + 0.08), 0, 3)
+      goal = clamp(way > 0 ? Math.ceil(goal - 0.08) : Math.floor(goal + 0.08), 0, 3)
     }
     // critically damped, with a speed limit: slow start, soft settle
     if (p !== goal && !still.matches) {
@@ -154,18 +166,22 @@ export function play({ host, stage, recording, onState }) {
     if (p > 2.97 && goal === 3) {
       if (phase === 'idle') phase = 'cooling'
       if (phase === 'cooling' || phase === 'cold') {
-        warm = clamp(warm + (holding ? dt / 2.8 : -dt / 2.6))
+        warm = clamp(warm + (holding ? real / 2.8 : -real / 2.6))
         if (warm < 0.3) phase = 'cold'
-        if (phase === 'cold' && !holding) waited += dt
+        if (phase === 'cold' && !holding) waited += real
         else if (holding) waited = 0
-        if (holding && warm >= 1) phase = 'warmed'
+        if (holding && warm >= 1) {
+          phase = 'warmed'
+          holding = false // the button leaves the page now, so it never hears the hand lift
+          resting = true
+        }
         else if (waited > WAIT) {
           phase = 'told'
           flown = 0
         }
       } else if (phase === 'told') {
         warm = Math.max(0, warm - dt / 2)
-        flown = Math.min(1, flown + dt / SPARK)
+        flown = Math.min(1, flown + real / SPARK)
       }
     } else if (p < 2.9) {
       phase = 'idle'
@@ -223,6 +239,11 @@ export function play({ host, stage, recording, onState }) {
   }
   const nudge = (d) => {
     if (still.matches) return
+    // turning back starts from where the object is, not from where it was heading
+    if (Math.sign(d) !== way) goal = p
+    // one click of a wheel is one moment: more clicks wait until it has nearly arrived
+    else if (!snap && Math.abs(goal - p) > 0.3) return
+    way = Math.sign(d)
     goal = clamp(goal + d, 0, 3)
     snap = performance.now() + 170
     wake()
@@ -257,8 +278,18 @@ export function play({ host, stage, recording, onState }) {
         if (!e.repeat) hold(true)
       }
     })
-    on(window, 'keyup', (e) => e.key === ' ' && hold(false))
+    on(window, 'keyup', (e) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return
+      hold(false)
+      resting = false
+    })
     on(window, 'blur', () => hold(false))
+    on(window, 'pointerup', () => {
+      hold(false)
+      // "Cool again" appears under the finger that did the warming: lifting it is not a press
+      if (resting) deaf = performance.now() + 400
+      resting = false
+    })
 
     on(area, 'pointerdown', (e) => {
       if (e.button || grab) return
@@ -339,6 +370,7 @@ export function play({ host, stage, recording, onState }) {
     hold,
     wake,
     again() {
+      if (performance.now() < deaf) return
       warm = 1
       waited = 0
       flown = -1
@@ -353,6 +385,12 @@ export function play({ host, stage, recording, onState }) {
       if ('beat' in more) beat = more.beat
       wake()
     },
+    force(end) {
+      phase = end
+      warm = end === 'warmed' ? 1 : 0
+      flown = end === 'told' ? 0 : -1
+      wake()
+    },
     get state() {
       return { p, goal, phase, warm, waited, flown, holding, turn, running: !!raf, one, slow }
     },
@@ -363,6 +401,5 @@ export function play({ host, stage, recording, onState }) {
       raf = -1
       offs.forEach((f) => f())
     },
-    seconds: RECORD_SECONDS,
   }
 }

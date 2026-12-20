@@ -110,11 +110,14 @@ const breathe = () => new Promise((ok) => setTimeout(ok))
 
 // dead() lets a page that was left while loading stop the work early
 export async function createStage(el, { high = true, dead = () => false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  const context = el.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'high-performance' })
+  if (!context) throw new Error('No WebGL here')
+  const renderer = new THREE.WebGLRenderer({ canvas: el, context })
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.autoUpdate = false // only when something has moved: see render()
   renderer.setClearColor(0, 0)
 
   const scene = new THREE.Scene()
@@ -126,21 +129,11 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   const key = new THREE.DirectionalLight(GOLD_LIGHT, 2.7)
   key.position.set(-13, 15, 15)
   key.castShadow = true
-  key.shadow.mapSize.setScalar(high ? 2048 : 1536)
+  key.shadow.mapSize.setScalar(high ? 2048 : 1280)
   Object.assign(key.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 4, far: 48 })
-  key.shadow.radius = high ? 9 : 4
+  key.shadow.radius = high ? 10 : 6
   key.shadow.bias = -0.0006
   key.shadow.normalBias = 0.035
-  // A lamp has size, so its shadows have soft edges: a few lights a little apart
-  const lamp = [key]
-  if (high)
-    for (const [x, y] of [[-2.1, 1.6], [2.3, 0.9], [0.2, -2.4]]) {
-      const l = key.clone()
-      l.position.add(new THREE.Vector3(x, y, -x * 0.6))
-      l.shadow.mapSize.setScalar(1536)
-      lamp.push(l)
-      scene.add(l)
-    }
   const rim = new THREE.DirectionalLight('#a9b6dc', 1.25)
   rim.position.set(14, 8, -13)
   const rim2 = new THREE.DirectionalLight('#a9b6dc', 0.6)
@@ -314,12 +307,12 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
     pod.position.set(-d, 0, bend.at(0).z + POD_LIFT + away * 1.1).add(band.position)
     pod.quaternion.setFromAxisAngle(UP, -0.16 * away)
     const s = PROBE_S - d + 0.55 * smooth(0.3, 2, d)
-    const inCloth = smooth(1.5, 2.9, s)
+    const inCloth = smooth(0.8, 2.1, s)
     const q = bend.at(Math.max(s, 0))
-    const n = lerp(inner(PROBE_S, 0), 0.17, smooth(0, 0.45, d))
+    const n = lerp(inner(PROBE_S, 0), 0.12, smooth(0, 0.45, d))
     probe.position.set(lerp(s, q.x + Math.sin(q.a) * n, inCloth), 0, lerp(bend.at(0).z + 0.56 + away * 0.8, q.z + Math.cos(q.a) * n, inCloth)).add(band.position)
     probe.quaternion.setFromAxisAngle(UP, Math.PI + q.a * inCloth)
-    bend.uniforms.uBulge.value.set(s, 0.2 * smooth(0.15, 0.8, d) * smooth(-2.6, -1.2, s))
+    bend.uniforms.uBulge.value.set(s, 0.36 * smooth(0, 0.32, d) * smooth(0.4, 1.6, s))
 
     // Then apart, each to its own place
     if (pose.apart > 0) {
@@ -360,10 +353,8 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
     waveMat.uniforms.t.value = pose.wave ?? 0
     waveMat.uniforms.on.value = pose.waveOn ?? 0
     wave.visible = pose.waveOn > 0 && pose.wave > 0 && pose.wave < 1
-    for (const l of lamp) {
-      l.color.lerpColors(COOL_LIGHT, GOLD_LIGHT, pose.warm)
-      l.intensity = lerp(1.6, 2.7, pose.warm) / lamp.length
-    }
+    key.color.lerpColors(COOL_LIGHT, GOLD_LIGHT, pose.warm)
+    key.intensity = lerp(1.6, 2.7, pose.warm)
     scene.environmentIntensity = lerp(0.32, 0.5, pose.warm)
     camera.position.set(...pose.cam)
     camera.lookAt(...pose.look)
@@ -372,6 +363,9 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   let size = [1, 1, 1]
   let cap = 2
   let level = 0
+  let moved = ''
+  let facing = ''
+  let skipped = 0
   const ray = new THREE.Raycaster()
   if (dead()) {
     env.dispose()
@@ -383,6 +377,7 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
   renderer.setSize(64, 64, false)
   Object.assign(pose, { open: 1, slide: 1, apart: 1, lid: 1, waveOn: 1, wave: 0.5 })
   place()
+  renderer.shadowMap.needsUpdate = true
   renderer.compile(scene, camera)
   renderer.render(scene, camera)
   await breathe()
@@ -410,23 +405,20 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
       v.project(camera)
       return { x: (v.x * 0.5 + 0.5) * size[0], y: (0.5 - v.y * 0.5) * size[1], facing }
     },
-    // Is this point on the band (or its pod)?
+    // Is this point on the baby, the band or its pod?
     touches(x, y) {
       ray.setFromCamera(new THREE.Vector2((x / size[0]) * 2 - 1, 1 - (y / size[1]) * 2), camera)
       if (ray.intersectObject(pod, true).length) return true
-      const hit = ray.intersectObject(body)[0]
-      return !!hit && Math.abs(root.worldToLocal(hit.point).y) < 2.5
+      return ray.intersectObject(body).length > 0
     },
     // One step cheaper, for a device that can't keep up. False when there is nothing left.
     lower() {
       level++
       if (level === 1) fuzz.visible = false
       else if (level === 2) {
-        for (const l of lamp) {
-          l.shadow.mapSize.setScalar(1024)
-          l.shadow.map?.dispose()
-          l.shadow.map = null
-        }
+        key.shadow.mapSize.setScalar(1024)
+        key.shadow.map?.dispose()
+        key.shadow.map = null
       } else if (level === 3) cap = 1.5
       else if (level === 4) cap = 1.15
       else return false
@@ -435,6 +427,18 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
     },
     render() {
       place()
+      // out of the frame in Circuit, so don't spend time on it
+      band.visible = pose.band[0] < 20
+      // Parts moving against each other need new shadows every frame; a slow turn of the
+      // whole, every third, which nobody can see
+      const parts = [pose.open, pose.slide, pose.apart, pose.lid, pose.band, pose.pod, pose.body > 0.5, level].join()
+      const turned = root.quaternion.toArray().join()
+      if (parts !== moved || (turned !== facing && ++skipped > 2)) {
+        renderer.shadowMap.needsUpdate = true
+        moved = parts
+        facing = turned
+        skipped = 0
+      }
       renderer.render(scene, camera)
     },
     dispose() {
@@ -450,7 +454,7 @@ export async function createStage(el, { high = true, dead = () => false } = {}) 
       })
       bend.tex.dispose()
       env.dispose()
-      for (const l of lamp) l.shadow.map?.dispose()
+      key.shadow.map?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
     },

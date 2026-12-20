@@ -7,8 +7,8 @@
 .band .stage:active { cursor: grabbing; }
 .band.swap .stage { opacity: 0; transition-duration: 0.22s; }
 .band canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.band .poster { transition: opacity 1.1s; pointer-events: none; }
-.band.ready .poster { opacity: 0; }
+.band .poster { transition: opacity 1.1s, visibility 1.1s; pointer-events: none; }
+.band.ready .poster { opacity: 0; visibility: hidden; }
 
 /* Header: the same as #/night */
 .band header { position: absolute; top: 14px; left: 5vw; right: 5vw; display: flex; justify-content: space-between; align-items: center; z-index: 3; }
@@ -17,6 +17,7 @@
 .band main { position: absolute; left: 5vw; top: clamp(72px, 11vh, 120px); width: min(27vw, 520px); pointer-events: none; z-index: 2; }
 .band .say { animation: enter 700ms var(--ease); }
 .band h1 { font-size: clamp(23px, 4vh, 36px); font-weight: 600; line-height: 1.22; text-wrap: balance; }
+.band .part { margin-bottom: 8px; font-size: 18px; line-height: 1.4; }
 .band .do { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 4px; }
 .band .do > *, .band .run { display: inline-flex; align-items: center; min-height: 48px; font-size: 17px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; pointer-events: auto; touch-action: none; animation: enter 700ms var(--ease); }
 .band .do > *:hover, .band .run:hover { text-decoration-thickness: 2px; }
@@ -29,7 +30,8 @@
 .band .moments button.on { color: #fff; font-weight: 600; }
 .band .moments button:hover { color: #fff; }
 .band .concept { font-size: 14px; line-height: 1.4; color: rgba(255, 255, 255, 0.74); text-align: right; text-wrap: balance; }
-.band.record footer { justify-content: flex-end; bottom: 26px; }
+.band.record footer { justify-content: flex-end; bottom: 30px; }
+.band.record .concept { font-size: clamp(14px, 2vh, 22px); }
 
 /* Labels in Circuit */
 .band .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
@@ -74,6 +76,7 @@
 @media (max-height: 560px) and (min-aspect-ratio: 4/5) {
   .band main { top: 60px; }
   .band .label.esp { top: 60px; }
+  .band.one .label.esp { top: auto; }
   .band.one .label { bottom: 62px; max-width: 40vw; }
   .band.one .run { bottom: auto; top: 60px; }
 }

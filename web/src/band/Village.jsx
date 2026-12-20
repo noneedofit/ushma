@@ -1,10 +1,11 @@
 // The village from #/night, low and out of focus behind the band. The ASHA's house
 // stands a little further right here, so the band doesn't hide it.
-export const ARC = 'M300 690C430 330 1010 330 1180 684'
+// The spark's way to the ASHA's window: over the band on a wide screen, below it on a phone
+const ARC = { wide: 'M300 690C380 -20 1080 -20 1180 684', tall: 'M300 690C430 400 1010 400 1180 684' }
 
-export default function Village({ lit }) {
+export default function Village() {
   return (
-    <div className={`village ${lit ? 'lit' : ''}`} aria-hidden="true">
+    <div className="village" aria-hidden="true">
       <svg viewBox="0 44 1600 900" preserveAspectRatio="xMidYMax slice">
         <defs>
           <radialGradient id="bandGlow">
@@ -26,7 +27,7 @@ export default function Village({ lit }) {
           <path className="home" d="M268 678h64v50h-64z" />
           <path className="frame" d="M300 678v50M268 703h64" />
         </g>
-        <path className="arc" fill="none" d={ARC} />
+        {Object.keys(ARC).map((k) => <path key={k} className={`arc ${k}`} fill="none" d={ARC[k]} />)}
         <g className="spark" opacity="0">
           <circle r="34" fill="url(#bandGlow)" />
           <circle r="6" fill="#fff7dc" />

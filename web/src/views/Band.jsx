@@ -72,7 +72,7 @@ export default function Band({ langs, record }) {
   const { moment, phase, part, holding } = s
   const ended = phase === 'warmed' || phase === 'told'
   const line = [t.whole, t.layers, null, ended ? (phase === 'told' ? t.still : t.warmed) : t.cooling][moment]
-  const working = moment === 3 && phase !== 'idle'
+  const working = moment === 3 && (flat || phase !== 'idle')
 
   return (
     <div className={`band ${record ? 'record' : ''}`} ref={host}>
@@ -97,6 +97,7 @@ export default function Band({ langs, record }) {
 
       {!record && (
         <main>
+          {flat && moment === 2 && ['esp', 'probe', 'resistor'].map((k) => <p className="part" key={k}><b>{t[k][0]}:</b> {t[k][1]}</p>)}
           <div aria-live="polite">
             {line && (moment < 3 || working) && <h1 className="say" key={line}>{line}</h1>}
           </div>
@@ -119,7 +120,7 @@ export default function Band({ langs, record }) {
                 </button>
               )}
               {ended && <button onClick={() => player.current?.again()}>{t.again}</button>}
-              {ended && <a href="#/night">{t.night}</a>}
+              {(ended || flat) && <a href="#/night">{t.night}</a>}
             </div>
           )}
         </main>
@@ -137,7 +138,7 @@ export default function Band({ langs, record }) {
             ))}
           </nav>
         )}
-        <p className="concept" data-flat={flat || undefined}>{t.concept}</p>
+        <p className="concept">{t.concept}</p>
       </footer>
     </div>
   )
