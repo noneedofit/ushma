@@ -2,9 +2,9 @@
 
 Newborn warmth monitoring and escalation between ASHA home visits, built on AWS for the WeMakeDevs × AWS Builder Center Winter Hacks hackathon.
 
-USHMA connects a newborn skin-temperature sensor and nightly district cold-wave forecasts to the family (via Hindi alerts through Amazon SNS linking to a Hindi voice-guided web page) and to the local ASHA worker (via SMS and a phone-first dashboard), so skin-to-skin care starts early and escalation happens before hypothermia becomes life-threatening.
+USHMA connects a newborn skin-temperature sensor and nightly district cold-wave forecasts to the family (via Hindi alerts through Amazon SNS linking to a Hindi voice-guided web page) and to the local ASHA worker (via the same alerts and a phone-first dashboard), so skin-to-skin care starts early and escalation happens before hypothermia becomes life-threatening.
 
-> **Prototype notice & Real vs. Simulated:** USHMA is a hackathon prototype, not a medical device. **Live preview:** [main.d1h52l5n9hml5m.amplifyapp.com](https://main.d1h52l5n9hml5m.amplifyapp.com) runs on AWS Amplify in in-browser demo mode (`Demo data` / `Cool B01` + browser Hindi speech fallback) when `VITE_API_URL` is unset. **Real code in this repo:** ESP32 + DS18B20 firmware (bench-tested in water), 15-baby Python simulator, AWS IoT Core provisioning, SAM backend on `main` (4 Lambdas, 4 DynamoDB tables, EventBridge, Open-Meteo, SNS Hindi alerts (email live, SMS built and awaiting AWS activation), Polly `Kajal` → S3, HTTP API), and 99 `pytest`/`moto` unit tests (50 backend, 49 device). **Simulated:** all 15 babies are fictional, and automated IVR voice calls are not built yet.
+> **Prototype notice & Real vs. Simulated:** USHMA is a hackathon prototype, not a medical device. **Live preview:** [main.d1h52l5n9hml5m.amplifyapp.com](https://main.d1h52l5n9hml5m.amplifyapp.com) runs on AWS Amplify and reads the live AWS API. Tap **See an alert (demo)** at the bottom to watch a full escalation on in-browser sample data in about 30 seconds. **Real code in this repo:** ESP32 + DS18B20 firmware, 15-baby Python simulator, AWS IoT Core provisioning, SAM backend on `main` (4 Lambdas, 4 DynamoDB tables, EventBridge, Open-Meteo, SNS Hindi alerts (email live, SMS built and awaiting AWS activation), Polly `Kajal` → S3, HTTP API), and 99 `pytest`/`moto` unit tests (50 backend, 49 device). **Simulated:** all 15 babies are fictional, and automated IVR voice calls are not built yet.
 
 ---
 
@@ -150,8 +150,8 @@ python simulator/simulate.py --transport stdout --rounds 3
 # Provision AWS IoT Core, rule, and ingest Lambda in ap-south-1
 python infra/setup_iot.py
 
-# Stream 15 fictional babies to IoT Core and cool B01 after 3 rounds
-python simulator/simulate.py --cool B01 --cool-after 3
+# Stream 15 fictional babies to IoT Core and cool B01
+python simulator/simulate.py --cool B01
 ```
 
 For real hardware (ESP32 + DS18B20 on GPIO 4 with 4.7 kΩ pull-up to 3V3, 2.4 GHz Wi-Fi), install **esp32 by Espressif** plus **PubSubClient**, **OneWire**, and **DallasTemperature** in Arduino IDE, generate `secrets.h` with `python infra/make_firmware_secrets.py --wifi-ssid "<SSID>" --baby-id B01` (with `USHMA_WIFI_PASSWORD` set), and flash `device/firmware/ushma_esp32/ushma_esp32.ino`.
@@ -212,7 +212,7 @@ npm run build
 ## Limits and disclosures
 
 - **Not a medical device:** USHMA is a prototype for demonstration. Any clinical use would require hardware calibration, clinical validation, and CDSCO approval (or integration with an already-approved sensor).
-- **Simulated and bench-tested inputs:** Data is fictional (15 babies across 12 northern Indian districts in `docs/seed.json` and `web/src/data/seed.json`). The ESP32 + DS18B20 probe is demonstrated in warm and cool water, not on a newborn.
+- **Simulated inputs:** Data is fictional (15 babies across 12 northern Indian districts in `docs/seed.json` and `web/src/data/seed.json`). Readings come from the simulator through AWS IoT Core. Nothing has been used on a newborn.
 - **Data handling & auth in the prototype:** The prototype HTTP API has no authentication yet (so phone numbers are omitted from all API responses), and ASHA visit notes and danger-sign checkboxes are stored only in browser `localStorage`.
 - **SMS activation:** AWS holds SMS on new accounts until account verification completes, so the demo delivers the same Hindi alert by SNS email. The SMS code path is built and tested in code. Non-demo babies use `+910000*` placeholder numbers that are skipped in code.
 - **AI tools used:** **Claude** and **Gemini** were used during development to assist with architecture planning, red-teaming, writing and testing code across the three tracks, and drafting documentation. No generative AI model runs in the live clinical guidance path—all family and ASHA messages are fixed WHO/NHM warm-chain scripts.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LangCtx, STR } from './i18n'
-import { demo } from './data/api'
+import { demo, hasApi } from './data/api'
 import AshaList from './views/AshaList'
 import BabyDetail from './views/BabyDetail'
 import FamilyPage from './views/FamilyPage'
@@ -59,17 +59,16 @@ export default function App() {
         </header>
 
         <main>
-          {view === 'b' && id ? <BabyDetail id={id} /> : family ? <FamilyPage id={id || 'B01'} /> : <AshaList />}
+          {view === 'b' && id ? <BabyDetail id={id} /> : family ? <FamilyPage id={id || 'B01'} /> : <AshaList key={cooling ? 'demo' : 'home'} />}
         </main>
 
-        {view === 'list' && demo && <footer className="foot">
-          <span className="source">{t.mock}</span>
-          {(
+        {view === 'list' && <footer className="foot">
+          <span className="source">{hasApi && !cooling ? t.liveApi : t.mock}</span>
             <button
               className="cool"
               onClick={() => {
                 if (cooling) {
-                  demo.reset()
+                  demo.stop()
                   setCooling(false)
                 } else {
                   demo.start()
@@ -78,9 +77,8 @@ export default function App() {
                 }
               }}
             >
-              {cooling ? t.reset : t.cool}
+              {!cooling ? (hasApi ? t.tryDemo : t.cool) : hasApi ? t.exitDemo : t.reset}
             </button>
-          )}
         </footer>}
       </div>
     </LangCtx.Provider>
