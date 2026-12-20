@@ -4,6 +4,7 @@ import { useT, hhmm } from '../i18n'
 import TempChart from './TempChart'
 import Ladder from './Filament'
 import { skyOf } from './AshaList'
+import { tempLevel } from './level'
 
 const SIGNS = ['feed', 'lethargic', 'coldFeet', 'breath']
 const DEMO_PHONE = import.meta.env.VITE_DEMO_FAMILY_PHONE
@@ -69,12 +70,12 @@ export default function BabyDetail({ id }) {
   if (!b) return <div className="loading" />
 
   const level = levelOf(b.alerts)
+  const probeOff = b.readings.at(-1)?.contact === false
   const v = b.readings.filter((r) => r.contact)
   const last = v.at(-1)
   const three = v.slice(-3)
   const fall = three.length === 3 ? +(three[0].tempC - last.tempC).toFixed(1) : 0
   const lastRaw = b.readings.at(-1)
-  const handledAll = b.alerts.length > 0 && level === 0
 
   const visit = async () => {
     const top = b.alerts.find((a) => a.status === 'open')
@@ -91,9 +92,9 @@ export default function BabyDetail({ id }) {
 
   return (
     <section className="detail">
-      <div className={`sky ${skyOf(level)} detail-sky`}>
+      <div className={`sky ${skyOf(Math.max(level, tempLevel(last?.tempC)))} detail-sky`}>
         <a className="back" href="#/">
-          ‹ {t.back}
+          {t.all}
         </a>
         <div className="hero-row">
           <div>
@@ -115,10 +116,13 @@ export default function BabyDetail({ id }) {
           {lastRaw && t.lastAt(hhmm(lastRaw.ts))}
           {lastRaw?.battery > 0 && `, ${t.battery(lastRaw.battery).toLowerCase()}`}
         </p>
-        {level > 0 && (
+        {probeOff && <p className="sky-warn">{t.probeOffLong}</p>}
+        {level > 0 ? (
           <button className="cta" onClick={visit}>
             {t.visit}
           </button>
+        ) : (
+          notes.visitAt && <p className="visiting">{t.visitingSince(hhmm(notes.visitAt))}</p>
         )}
       </div>
 
@@ -143,7 +147,6 @@ export default function BabyDetail({ id }) {
             )}
           </ol>
 
-          {level === 0 && handledAll && <p className="done">✓ {notes.visitAt ? t.visiting(hhmm(notes.visitAt)) : t.handled}</p>}
 
           {id === 'B01' && DEMO_PHONE && (
             <a className="call" href={`tel:${DEMO_PHONE}`}>
@@ -178,16 +181,19 @@ export default function BabyDetail({ id }) {
           </div>
 
           <h2>{t.slip}</h2>
-          <SlipBox key={JSON.stringify(notes) + b.alerts.length} initial={slipText(b, notes, STRen, STRhi)} />
+          <SlipBox key={JSON.stringify(notes)} initial={slipText(b, notes, STRen, STRhi)} />
           <button
             className="ghost"
             onClick={() => {
-              navigator.clipboard?.writeText(document.querySelector('.slip')?.value || '')
-              setCopied(true)
-              setTimeout(() => setCopied(false), 1800)
+              const text = document.querySelector('.slip')?.value || ''
+              const done = (ok) => {
+                setCopied(ok ? 'ok' : 'fail')
+                setTimeout(() => setCopied(false), 2200)
+              }
+              navigator.clipboard ? navigator.clipboard.writeText(text).then(() => done(true), () => done(false)) : done(false)
             }}
           >
-            {copied ? t.copied : t.copy}
+            {copied === 'ok' ? t.copied : copied === 'fail' ? t.copyFail : t.copy}
           </button>
         </div>
       )}

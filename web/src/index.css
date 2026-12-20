@@ -152,3 +152,33 @@ ol { list-style: none; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 140ms !important; }
 }
+
+/* Review fixes */
+.visit-done { color: var(--teal); font-weight: 600; }
+.ladder { justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid rgba(251, 247, 240, 0.22); color: rgba(255, 255, 255, 0.8); }
+.ladder li { font-size: 14px; padding-bottom: 3px; }
+.ladder li.done { color: #fff; }
+.ladder li.now { font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--gold); }
+.sky.rani .cta { color: var(--rani); }
+.sky.ochre .cta { color: var(--ochre); }
+.hero-row { align-items: flex-end; }
+.sky-warn { margin-top: 10px; color: var(--gold); font-weight: 600; }
+.visiting { color: #98eed0; font-weight: 600; margin-top: 8px; }
+.fam-temp { font-size: 42px; line-height: 0.95; letter-spacing: -0.02em; margin-top: 12px; }
+.sos + .voice { border-radius: 24px 24px 0 0; margin-top: -16px; }
+.family .sos { margin: 0; border-radius: 0; min-height: 58px; position: relative; z-index: 1; }
+.family .sky + .sos { margin-top: 0; }
+.lang span { padding: 12px 6px; min-height: 48px; }
+.brand { min-height: 48px; display: flex; align-items: center; }
+.detail-sky .back { padding: 12px 0; min-height: 48px; margin: -12px 0 4px; }
+.cool { padding: 0 4px; }
+.sheet li + li { margin: 0; }
+.sheet li a { padding: 13px var(--pad) !important; }
+.sheet li + li a { box-shadow: none; position: relative; }
+.sheet li + li a::before { content: ''; position: absolute; top: 0; left: var(--pad); right: var(--pad); height: 1px; background: var(--hair); }
+.checks input:checked { background: var(--rani); border-color: var(--rani); }
+.slip { field-sizing: content; min-height: 12em; resize: none; }
+.legend .k::before { content: ''; display: inline-block; width: 12px; height: 8px; margin-right: 6px; border-radius: 2px; vertical-align: 1px; }
+.legend .k.normal::before { background: color-mix(in srgb, var(--teal) 30%, transparent); }
+.legend .k.stress::before { background: color-mix(in srgb, var(--genda) 30%, transparent); }
+.legend .k.ref::before { height: 0; border-top: 2px dashed var(--rani); }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { getBaby, levelOf } from '../data/api'
+import { getBaby } from '../data/api'
+import { levelOf, tempLevel, lastSkin } from './level'
 import { useT, SPEECH } from '../i18n'
 import skin from '../assets/art/kmc-skin-to-skin.svg'
 import cap from '../assets/art/kmc-cap-blanket.svg'
@@ -29,7 +30,8 @@ export default function FamilyPage({ id }) {
   }, [id])
 
   if (!b) return <div className="loading" />
-  const level = levelOf(b.alerts)
+  const skin = lastSkin(b.readings)
+  const level = Math.max(levelOf(b.alerts), tempLevel(skin?.tempC))
   const key = KEYS[level]
 
   const play = () => {
@@ -59,6 +61,7 @@ export default function FamilyPage({ id }) {
       <div className={`sky ${level === 3 ? 'rani' : level ? 'ochre' : 'jamun'} fam-sky`}>
         <p className="sky-meta">{b.name}</p>
         <h1 className="fam-status">{t.fam[key]}</h1>
+        {skin && <p className="fam-temp">{skin.tempC.toFixed(1)}°</p>}
       </div>
 
       {level === 3 && (

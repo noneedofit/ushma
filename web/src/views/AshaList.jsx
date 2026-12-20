@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ackAlerts, listBabies, levelOf } from '../data/api'
 import { useT, hhmm } from '../i18n'
 import Ladder from './Filament'
+import { tempLevel, visitOf } from './level'
 
 const LEVELS = ['coach', 'asha', 'referral']
 const STALE_MIN = 15
@@ -28,15 +29,12 @@ export const skyOf = (level) => (level === 3 ? 'rani' : level === 2 ? 'ochre' : 
 export default function AshaList() {
   const { t } = useT()
   const [babies, setBabies] = useState(null)
-  const [visit, setVisit] = useState(null)
   const [swap, setSwap] = useState(false)
-  const prev = useRef({})
   const rows = useRef({})
   const tops = useRef({})
 
   const load = async () => {
     const list = (await listBabies()).sort(order)
-    for (const b of list) prev.current[b.babyId] = levelOf(b.openAlerts)
     setBabies(list)
   }
 
@@ -65,10 +63,12 @@ export default function AshaList() {
   if (!babies) return <div className="sky jamun loading" />
 
   const urgent = babies.filter((b) => rowState(b).level >= 2)
+  // A cold baby the ASHA is already visiting stays in the sky, calmed.
+  const visited = !urgent.length && babies.find((b) => visitOf(b.babyId) && tempLevel(b.latestReading?.tempC) >= 2 && Date.now() - Date.parse(visitOf(b.babyId)) < 3 * 3600e3)
   if (swap && urgent.length > 1) urgent.reverse()
   const hero = urgent[0]
   const second = urgent[1]
-  const rest = babies.filter((b) => b !== hero && b !== second)
+  const rest = babies.filter((b) => b !== hero && b !== second && b !== visited)
   const heroLevel = hero ? rowState(hero).level : 0
   const cold = babies.filter((b) => b.coldNight)
   const coldLine = [...new Map(cold.map((b) => [b.district, `${b.district} ${b.minTempC}°`])).values()].join(', ')
@@ -80,15 +80,11 @@ export default function AshaList() {
       ...JSON.parse(localStorage[`ushma.notes.${hero.babyId}`] || '{}'),
       visitAt: at,
     })
-    setVisit({ name: hero.name, asha: hero.ashaName, at })
     await ackAlerts(hero.babyId, top.ts)
     await load()
   }
 
   const vr = hero && hero.latestReading
-  const first = hero && hero.openAlerts.at(-1)
-  const mins = first && vr ? Math.max(1, Math.round((Date.parse(vr.ts) - Date.parse(first.ts)) / 60e3)) : 0
-  const drop = first && vr && first.tempC != null ? +(first.tempC - vr.tempC).toFixed(1) : 0
 
   return (
     <section className="list">
@@ -105,7 +101,6 @@ export default function AshaList() {
               </div>
               <div className="hero-temp">
                 <span>{vr.tempC.toFixed(1)}°</span>
-                {drop > 0 && <small>{t.drop(drop, mins)}</small>}
               </div>
             </a>
             <Ladder level={heroLevel} />
@@ -121,11 +116,21 @@ export default function AshaList() {
               </button>
             )}
           </div>
+        ) : visited ? (
+          <a className="hero-row" href={`#/b/${visited.babyId}`}>
+            <div>
+              <h1>{visited.name}</h1>
+              <p className="sky-meta">{t.meta(visited)}</p>
+              <p className="visiting">{t.visitingSince(hhmm(visitOf(visited.babyId)))}</p>
+            </div>
+            <div className="hero-temp">
+              <span>{visited.latestReading.tempC.toFixed(1)}°</span>
+            </div>
+          </a>
         ) : (
           <div className="calm">
-            {visit && <p className="visiting">✓ {t.visitingBy(visit.asha, visit.name, hhmm(visit.at))}</p>}
             <h1>{(() => {
-              const warm = babies.filter((b) => { const x = rowState(b); return x.level === 0 && !x.warn }).length
+              const warm = babies.filter((b) => { const x = rowState(b); return x.level === 0 && !x.warn && x.r?.tempC >= 36.5 }).length
               return warm === babies.length ? t.calm(warm) : t.calmOf(warm, babies.length)
             })()}</h1>
           </div>

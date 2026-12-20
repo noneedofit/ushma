@@ -145,11 +145,20 @@ export function startDemo(stepMs = 2500) {
   stopDemo()
   const b = babies[DEMO_BABY]
   let i = 0
-  demoTimer = setInterval(() => {
+  // Each demo step stands for 5 minutes: older readings and alerts slide back so
+  // the log shows real-looking times instead of one repeated minute.
+  const step = () => {
     if (i >= DEMO_TEMPS.length) return stopDemo()
+    const back = (ts) => new Date(Date.parse(ts) - 5 * 60e3).toISOString()
+    if (i > 0) {
+      b.readings.forEach((r) => (r.ts = back(r.ts)))
+      b.alerts.forEach((a) => (a.ts = back(a.ts)))
+    }
     b.readings.push(reading(b, Date.now(), DEMO_TEMPS[i++], { battery: b.readings.at(-1).battery }))
     runLadder(b)
-  }, stepMs)
+  }
+  step()
+  demoTimer = setInterval(step, stepMs)
 }
 
 export function stopDemo() {

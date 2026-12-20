@@ -37,9 +37,13 @@ export default function App() {
     <LangCtx.Provider value={ctx}>
       <div className={`app ${family ? 'is-family' : ''}`}>
         <header className="top">
-          <a className="brand" href="#/">
-            <span lang="hi">ऊष्मा</span>
-          </a>
+          {family ? (
+            <span className="brand" lang="hi">ऊष्मा</span>
+          ) : (
+            <a className="brand" href="#/">
+              <span lang="hi">ऊष्मा</span>
+            </a>
+          )}
           <button className="lang" onClick={() => setLang(lang === 'en' ? 'hi' : 'en')} aria-label="Switch language">
             <span className={lang === 'en' ? 'on' : ''}>EN</span>
             <span className={lang === 'hi' ? 'on' : ''}>हिन्दी</span>
@@ -50,7 +54,7 @@ export default function App() {
           {view === 'b' && id ? <BabyDetail id={id} /> : family ? <FamilyPage id={id || 'B01'} /> : <AshaList />}
         </main>
 
-        {!family && demo && <footer className="foot">
+        {view === 'list' && demo && <footer className="foot">
           <span className="source">{t.mock}</span>
           {(
             <button
