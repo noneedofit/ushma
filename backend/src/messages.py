@@ -47,30 +47,51 @@ def client(service):
     return boto3.client(service, config=Config(retries={"mode": "standard", "max_attempts": 4}))
 
 
+def _format_message(text, baby, temp):
+    fields = {
+        "babyId": baby.get("babyId", ""),
+        "name": baby.get("name", "शिशु"),
+        "district": baby.get("district", ""),
+        "familyPhone": baby.get("familyPhone", ""),
+        **baby,
+        "temp": f"{temp:.1f}",
+    }
+    return text.format(**fields)
+
+
 def send_sms(baby, level, temp):
     """Text everyone this level concerns. One failure doesn't stop the other."""
+    baby_id = baby.get("babyId", "unknown")
     for who in ("family", "asha"):
         text = SMS.get((level, who))
-        phone = baby[f"{who}Phone"]
         if not text:
             continue
         if who == "family":
             text += FAMILY_LINK
-        send_email(baby, level, who, text.format(**{**baby, "temp": f"{temp:.1f}"}))
+        try:
+            body = _format_message(text, baby, temp)
+        except (KeyError, ValueError):
+            log.exception("%s %s message format FAILED for %s", baby_id, level, who)
+            continue
+        send_email(baby, level, who, body)
+        phone = baby.get(f"{who}Phone")
+        if not phone:
+            log.warning("%s %s SMS to %s skipped: missing phone", baby_id, level, who)
+            continue
         if phone.startswith(PLACEHOLDER_PREFIX):
-            log.info("%s %s SMS to %s skipped: placeholder number", baby["babyId"], level, who)
+            log.info("%s %s SMS to %s skipped: placeholder number", baby_id, level, who)
             continue
         try:
             client("sns").publish(
                 PhoneNumber=phone,
-                Message=text.format(**{**baby, "temp": f"{temp:.1f}"}),
+                Message=body,
                 MessageAttributes={
                     "AWS.SNS.SMS.SMSType": {"DataType": "String", "StringValue": "Transactional"}
                 },
             )
-            log.info("%s %s SMS accepted by SNS for %s", baby["babyId"], level, who)
+            log.info("%s %s SMS accepted by SNS for %s", baby_id, level, who)
         except (ClientError, BotoCoreError):
-            log.exception("%s %s SMS to %s FAILED", baby["babyId"], level, who)
+            log.exception("%s %s SMS to %s FAILED", baby_id, level, who)
 
 
 def send_email(baby, level, who, text):
