@@ -210,7 +210,19 @@ def test_email_carries_the_same_text_for_the_demo_baby_only(world, monkeypatch):
         world.read(temp, baby="B01")
     assert [topic for topic, _, _ in world.emails] == ["family-topic", "asha-topic"]
     assert [body for _, _, body in world.emails] == [text for _, text in world.texts]
-    assert all(s.isascii() and len(s) < 100 and "B01" in s for _, s, _ in world.emails)
+    assert [subject for _, subject, _ in world.emails] == ["Ushma: Aarohi is very cold, act now"] * 2
+
+
+def test_email_subject_is_readable_ascii_and_short():
+    levels = ("coach", "asha", "referral")
+    for name, shown in (("Aarohi", "Aarohi"), ("आरोही", "B01"), ("A" * 100, "B01"), ("A\nB", "B01")):
+        subjects = {messages.email_subject({"babyId": "B01", "name": name}, level) for level in levels}
+        assert len(subjects) == 3
+        assert all(s.startswith(f"Ushma: {shown} ") and s.isascii() and len(s) < 100 for s in subjects)
+
+
+def test_asha_audio_does_not_promise_an_sms():
+    assert not any("एस एम एस" in text for text in messages.SPEECH.values())
 
 
 def test_email_works_with_placeholder_phones(world, monkeypatch):
